@@ -194,3 +194,17 @@ def test_segment_lengths_move_only_distal_vertices_and_zero_the_betas(monkeypatc
     assert torch.allclose(out.vertices[0, :3], base[:3]) and torch.allclose(out.vertices[0, 5], base[5])   # not distal: untouched
     assert torch.allclose(out.vertices[0, 3:5], base[3:5] + torch.tensor([10.0, 0, 0]))         # distal: by the bone's whole change
     assert float(out.betas.abs().sum()) == 0.0                        # betas are applied by the wrapper, zeroed for MANO
+
+
+def test_couple_dip_sets_dip_flexion_to_a_third_of_pip_and_keeps_the_rest():
+    g = torch.Generator().manual_seed(0)
+    B = torch.randn(15, 3, 3, generator=g) + 3 * torch.eye(3)               # any invertible basis
+    hp = torch.randn(4, 45, generator=g)
+    c0 = torch.einsum("tjk,jkc->tjc", hp.view(4, 15, 3), B)
+    fsm.couple_dip(hp, B)
+    c = torch.einsum("tjk,jkc->tjc", hp.view(4, 15, 3), B)
+    dip = [j + 1 for j in fsm.PIP_JOINTS]
+    torch.testing.assert_close(c[:, dip, 0], c[:, fsm.PIP_JOINTS, 0] / 3, atol=1e-5, rtol=0)
+    keep = torch.ones_like(c, dtype=torch.bool)
+    keep[:, dip, 0] = False
+    torch.testing.assert_close(c[keep], c0[keep], atol=1e-5, rtol=0)

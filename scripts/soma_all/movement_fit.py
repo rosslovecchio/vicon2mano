@@ -4,7 +4,7 @@
 Each frame starts from the static pose moved rigidly onto that frame's palm
 markers (Kabsch), then chunks of frames are fitted together with the static's terms: marker on its attached vertex
 (+standoff along the normal), never inside, joints inside the anatomical limits (finger twist ~0, PIP/DIP abduction,
-DIP coupled to the PIP), plus frame-to-frame smoothness; --w-filled down-weights gap-filled values. Writes fit.npz / pred.npz / summary.json.
+DIP flexion held at --dip-ratio of the PIP's), plus frame-to-frame smoothness; --w-filled down-weights gap-filled values. Writes fit.npz / pred.npz / summary.json.
 """
 import argparse, json, sys, time
 from pathlib import Path
@@ -33,7 +33,7 @@ ap.add_argument("--standoff", type=float, default=3.0)
 ap.add_argument("--margin", type=float, default=3.0)
 ap.add_argument("--twist", type=float, default=4.0)
 ap.add_argument("--hinge", type=float, default=2.0)
-ap.add_argument("--couple", type=float, default=10.0)
+ap.add_argument("--dip-ratio", type=float, default=1 / 3, help="DIP flexion held at this fraction of the PIP's")
 ap.add_argument("--w-nat", type=float, default=1e-2)
 ap.add_argument("--w-inside", type=float, default=100.0)
 ap.add_argument("--cap", type=float, default=4.5, help="mm: hinge on |marker - attached vertex| above this")
@@ -59,7 +59,6 @@ B = torch.tensor(J.B, dtype=torch.float32, device=dev)
 lo, hi = (torch.tensor(np.radians(x), dtype=torch.float32, device=dev) for x in (J.lo, J.hi))
 lo[:12, 2], hi[:12, 2] = -np.radians(a.twist), np.radians(a.twist)
 HINGE = [j for j, n in enumerate(fsm._FINGER_JOINTS) if not n.startswith("thumb") and n[-1] in "23"]
-PIP = [j for j, n in enumerate(fsm._FINGER_JOINTS) if not n.startswith("thumb") and n[-1] == "2"]
 lo[HINGE, 1], hi[HINGE, 1] = -np.radians(a.hinge + a.margin - 0.5), np.radians(a.hinge + a.margin - 0.5)
 lo, hi = lo + np.radians(a.margin), hi - np.radians(a.margin)
 clo, chi = J.lo.copy(), J.hi.copy()                                           # the check: judge limits + the user's
@@ -123,6 +122,7 @@ for s in range(0, T, a.chunk):
     hp = prev_hp[None].repeat(e - s, 1).clone().requires_grad_(True)
     go = torch.tensor(GO[s:e], device=dev, requires_grad=True)
     tr = torch.tensor(TR[s:e], device=dev, requires_grad=True)
+    fsm.couple_dip(hp, B, a.dip_ratio)
     opt = torch.optim.Adam([{"params": [hp], "lr": 2e-2}, {"params": [go], "lr": 5e-3}, {"params": [tr], "lr": 2e-3}])
     for it in range(a.iters):
         opt.zero_grad()
@@ -134,13 +134,13 @@ for s in range(0, T, a.chunk):
         inside = torch.relu(-((M - Va) * Na).sum(-1)) + torch.relu(-((M - Vn) * Nn).sum(-1) + 5e-4)
         c = torch.einsum("tjk,jkc->tjc", hp.view(-1, 15, 3), B)
         nat = (torch.relu(c - hi) ** 2 + torch.relu(lo - c) ** 2).sum((1, 2))
-        nat = nat + (torch.relu(c[:, [j + 1 for j in PIP], 0] - 2 / 3 * c[:, PIP, 0] - np.radians(a.couple)) ** 2).sum(1)
         smooth = (((hp[1:] - hp[:-1]) ** 2).sum(1) + ((go[1:] - go[:-1]) ** 2).sum(1)).mean() + ((tr[1:] - tr[:-1]) ** 2).sum(1).mean()
         cap = torch.relu((M - Va).norm(dim=-1) - a.cap * 1e-3) ** 2
         loss = ((tgt * w).sum() + a.w_inside * ((inside ** 2) * w).sum() + a.w_cap * (cap * w).sum()) / w.sum().clamp_min(1) \
             + a.w_nat * nat.mean() + a.w_smooth * smooth
         loss.backward()
         opt.step()
+        fsm.couple_dip(hp, B, a.dip_ratio)
     HP[s:e], GOf[s:e], TRf[s:e] = (x.detach().cpu().numpy() for x in (hp, go, tr))
     prev_hp = hp.detach()[-1]
     print(f"frames {s}-{e} done ({time.time() - t0:.0f} s)", flush=True)

@@ -207,6 +207,18 @@ _SEGMENT_CHILD = {"index1": 6, "index2": 7, "index3": 8,
 _TIP_OF_JOINT = {"index": 8, "middle": 12, "pinky": 20, "ring": 16, "thumb": 4}
 
 
+PIP_JOINTS = [j for j, n in enumerate(_FINGER_JOINTS) if not n.startswith("thumb") and n[-1] == "2"]   # DIP = j + 1
+
+
+def couple_dip(hp, B, ratio: float = 1 / 3):
+    """Set each finger's DIP flexion to ``ratio`` x its PIP flexion, in place (``hp`` (..., 45), ``B`` joint_axis_basis)."""
+    import torch
+    with torch.no_grad():
+        c = torch.einsum("...jk,jkc->...jc", hp.view(*hp.shape[:-1], 15, 3), B)
+        c[..., [j + 1 for j in PIP_JOINTS], 0] = ratio * c[..., PIP_JOINTS, 0]
+        hp.copy_(torch.einsum("...jc,jck->...jk", c, torch.linalg.inv(B)).reshape(hp.shape))
+
+
 def joint_axis_basis(model, dev, pose_dim):
     """Per-joint orthonormal basis (flexion, abduction, twist) in POSE space.
 
