@@ -32,7 +32,7 @@ a = ap.parse_args()
 DATA = DATA_ROOT / "soma_transfer"
 BATCH, STEP = 10000, 10
 CODE = ["scripts/soma_all/fit_trials.py", "scripts/soma_all/gap_fill.py", "scripts/soma_all/movement_fit.py", "scripts/soma_all/frame_diagnostics.py",
-        "vicon2mano/strategies/soma/fill.py"]
+        "vicon2mano/strategies/soma/fill.py", "scripts/mano/fit_surface_markers.py"]
 sha = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest()[:16]
 
 
