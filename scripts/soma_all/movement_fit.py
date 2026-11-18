@@ -35,6 +35,7 @@ ap.add_argument("--twist", type=float, default=4.0)
 ap.add_argument("--hinge", type=float, default=2.0)
 ap.add_argument("--dip-ratio", type=float, default=2 / 3, help="DIP flexion is pulled towards this fraction of the PIP's")
 ap.add_argument("--dip-tol", type=float, default=10.0, help="deg either side of --dip-ratio x PIP left free")
+ap.add_argument("--w-dip", type=float, default=1e-2, help="weight of the DIP-PIP coupling penalty")
 ap.add_argument("--w-nat", type=float, default=1e-2)
 ap.add_argument("--w-inside", type=float, default=100.0)
 ap.add_argument("--cap", type=float, default=4.5, help="mm: hinge on |marker - attached vertex| above this")
@@ -133,11 +134,12 @@ for s in range(0, T, a.chunk):
         Vn, Nn = torch.gather(V, 1, near[..., None].expand(-1, -1, 3)), torch.gather(N, 1, near[..., None].expand(-1, -1, 3))
         inside = torch.relu(-((M - Va) * Na).sum(-1)) + torch.relu(-((M - Vn) * Nn).sum(-1) + 5e-4)
         c = torch.einsum("tjk,jkc->tjc", hp.view(-1, 15, 3), B)
-        nat = (torch.relu(c - hi) ** 2 + torch.relu(lo - c) ** 2).sum((1, 2)) + fsm.dip_coupling_penalty(c, a.dip_ratio, a.dip_tol)
+        nat = (torch.relu(c - hi) ** 2 + torch.relu(lo - c) ** 2).sum((1, 2))
+        dip = fsm.dip_coupling_penalty(c, a.dip_ratio, a.dip_tol)
         smooth = (((hp[1:] - hp[:-1]) ** 2).sum(1) + ((go[1:] - go[:-1]) ** 2).sum(1)).mean() + ((tr[1:] - tr[:-1]) ** 2).sum(1).mean()
         cap = torch.relu((M - Va).norm(dim=-1) - a.cap * 1e-3) ** 2
         loss = ((tgt * w).sum() + a.w_inside * ((inside ** 2) * w).sum() + a.w_cap * (cap * w).sum()) / w.sum().clamp_min(1) \
-            + a.w_nat * nat.mean() + a.w_smooth * smooth
+            + a.w_nat * nat.mean() + a.w_dip * dip.mean() + a.w_smooth * smooth
         loss.backward()
         opt.step()
     HP[s:e], GOf[s:e], TRf[s:e] = (x.detach().cpu().numpy() for x in (hp, go, tr))
