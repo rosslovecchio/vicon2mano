@@ -196,15 +196,12 @@ def test_segment_lengths_move_only_distal_vertices_and_zero_the_betas(monkeypatc
     assert float(out.betas.abs().sum()) == 0.0                        # betas are applied by the wrapper, zeroed for MANO
 
 
-def test_couple_dip_sets_dip_flexion_to_a_third_of_pip_and_keeps_the_rest():
-    g = torch.Generator().manual_seed(0)
-    B = torch.randn(15, 3, 3, generator=g) + 3 * torch.eye(3)               # any invertible basis
-    hp = torch.randn(4, 45, generator=g)
-    c0 = torch.einsum("tjk,jkc->tjc", hp.view(4, 15, 3), B)
-    fsm.couple_dip(hp, B)
-    c = torch.einsum("tjk,jkc->tjc", hp.view(4, 15, 3), B)
-    dip = [j + 1 for j in fsm.PIP_JOINTS]
-    torch.testing.assert_close(c[:, dip, 0], c[:, fsm.PIP_JOINTS, 0] / 3, atol=1e-5, rtol=0)
-    keep = torch.ones_like(c, dtype=torch.bool)
-    keep[:, dip, 0] = False
-    torch.testing.assert_close(c[keep], c0[keep], atol=1e-5, rtol=0)
+def test_dip_coupling_penalty_is_zero_inside_the_band_and_grows_outside():
+    c = torch.zeros(3, 15, 3)
+    pip, dip = fsm.PIP_JOINTS[0], fsm.PIP_JOINTS[0] + 1
+    c[:, pip, 0] = np.radians(60.0)
+    c[:, dip, 0] = torch.tensor(np.radians([40.0 + 9.0, 40.0 + 15.0, 40.0 - 20.0]), dtype=torch.float32)   # 2/3 x 60 = 40
+    p = fsm.dip_coupling_penalty(c)
+    assert p[0] == 0
+    torch.testing.assert_close(p[1], torch.tensor(np.radians(5.0) ** 2, dtype=torch.float32))
+    torch.testing.assert_close(p[2], torch.tensor(np.radians(10.0) ** 2, dtype=torch.float32))

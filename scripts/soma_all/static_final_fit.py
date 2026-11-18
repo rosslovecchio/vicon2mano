@@ -8,7 +8,7 @@ the plane through its bone axis and dorsal direction; with --along, only the pin
 up or down the segment) and (b) Adam on pose, shape, scale and placement. The loss
 holds each marker 3 mm out along its vertex normal, penalises distances above --cap, markers inside the skin or above non-dorsal skin, and joints outside the
 anatomical limits (with --margin inside them, finger twist within --twist, PIP/DIP abduction within --hinge, DIP
-flexion held at --dip-ratio of the PIP's). No segment lengths, so the Judge's pose recovery reproduces the
+flexion softly within --dip-tol of --dip-ratio x the PIP's). No segment lengths, so the Judge's pose recovery reproduces the
 mesh and its pose check agrees with the fit's own angles.
 
 P4's accepted static (docs: soma_transfer/static_final/P4) came from two runs, the second polishing the first:
@@ -90,7 +90,8 @@ def main():
                     help="markers 2 and 3 keep their pin or move to the neighbouring vertex straight up or down the segment")
     ap.add_argument("--axis-tol", type=float, default=2.0,
                     help="mm: markers 2 and 3 attach only to vertices this close to their segment's dorsal midline")
-    ap.add_argument("--dip-ratio", type=float, default=1 / 3, help="DIP flexion held at this fraction of the PIP's")
+    ap.add_argument("--dip-ratio", type=float, default=2 / 3, help="DIP flexion is pulled towards this fraction of the PIP's")
+    ap.add_argument("--dip-tol", type=float, default=10.0, help="deg either side of --dip-ratio x PIP left free")
     ap.add_argument("--w-shape", type=float, default=1e-7)
     ap.add_argument("--min-dorsal", type=float, default=0.7, help="candidate vertex normal . its segment's dorsal")
     ap.add_argument("--w-inside", type=float, default=100.0)
@@ -202,7 +203,6 @@ def main():
                     c = c[off <= a.axis_tol] if (off <= a.axis_tol).any() else c[off.argsort()[:3]]
                 e = (M[i] - (V[c] + a.standoff * 1e-3 * N[c])).norm(dim=-1) + torch.relu(-((M[i] - V[c]) * N[c]).sum(-1))
                 att[i] = c[e.argmin()]
-        fsm.couple_dip(P["hp"], B, a.dip_ratio)
         opt = torch.optim.Adam([{"params": [q], "lr": 2e-2 if q is P["hp"] else 2e-3 if q is P["tr"] else 5e-3} for q in params])
         for _ in range(a.iters):
             opt.zero_grad()
@@ -213,12 +213,11 @@ def main():
             inside = torch.relu(-(diff * N[att]).sum(-1)) + torch.relu(-((M - V[near]) * N[near]).sum(-1) + 5e-4)
             inside = inside + a.w_dorsal * torch.relu(0.2 - (N[near] * dors).sum(-1))
             c = angles()
-            nat = (torch.relu(c - hi) ** 2 + torch.relu(lo - c) ** 2).sum()
+            nat = (torch.relu(c - hi) ** 2 + torch.relu(lo - c) ** 2).sum() + fsm.dip_coupling_penalty(c, a.dip_ratio, a.dip_tol)
             loss = ((tgt ** 2).mean() + a.w_cap * (torch.relu(diff.norm(dim=-1) - a.cap * 1e-3) ** 2).sum()
                     + a.w_inside * (inside ** 2).sum() + a.w_nat * nat + a.w_shape * (P["betas"] ** 2).sum())
             loss.backward()
             opt.step()
-            fsm.couple_dip(P["hp"], B, a.dip_ratio)
         d, ex, _ = report(att)
         print(f"round {r}: max {d.max():.2f} mm ({mk[int(d.argmax())]}), mean {d.mean():.2f}, pose past the limits {ex.max():.1f} deg",
               flush=True)

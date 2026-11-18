@@ -610,7 +610,7 @@ Fit MANO so the markers sit ON THE MESH SURFACE, not at joint centres.
 - `allowed_faces(lbs, F, repo_joint, min_own=0.0)` â€” Faces whose skin belongs to the bone a marker is taped to.
 - `joint_limit_bounds()` â€” (45,) lower and upper bounds on the raw axis-angle pose.
 - `joint_limit_penalty(hp, lo, hi)` â€” Squared hinge loss for any pose component outside its range.
-- `couple_dip(hp, B, ratio: float=1 / 3)` â€” Set each finger's DIP flexion to ``ratio`` x its PIP flexion, in place (``hp`` (..., 45), ``B`` joint_axis_basis).
+- `dip_coupling_penalty(c, ratio: float=2 / 3, tol_deg: float=10.0)` â€” Soft DIP-PIP coupling: squared excess (rad^2) of |DIP flexion - ``ratio`` x PIP flexion| over ``tol_deg``, summed over the fingers; ``c`` (..., 15, 3) joint-axis angles in radians (flexion first), result (...).
 - `joint_axis_basis(model, dev, pose_dim)` â€” Per-joint orthonormal basis (flexion, abduction, twist) in POSE space.
 - `basis_limit_bounds(torsion_only=False, free_flexion=False)` â€” (15,3) lo/hi in the measured per-joint basis.
 - `basis_limit_penalty(hp, Bt, lo, hi, twist_w=1.0)` â€” Hinge penalty on the projection onto each joint's measured basis.

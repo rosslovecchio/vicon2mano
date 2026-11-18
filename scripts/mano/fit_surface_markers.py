@@ -210,13 +210,12 @@ _TIP_OF_JOINT = {"index": 8, "middle": 12, "pinky": 20, "ring": 16, "thumb": 4}
 PIP_JOINTS = [j for j, n in enumerate(_FINGER_JOINTS) if not n.startswith("thumb") and n[-1] == "2"]   # DIP = j + 1
 
 
-def couple_dip(hp, B, ratio: float = 1 / 3):
-    """Set each finger's DIP flexion to ``ratio`` x its PIP flexion, in place (``hp`` (..., 45), ``B`` joint_axis_basis)."""
+def dip_coupling_penalty(c, ratio: float = 2 / 3, tol_deg: float = 10.0):
+    """Soft DIP-PIP coupling: squared excess (rad^2) of |DIP flexion - ``ratio`` x PIP flexion| over ``tol_deg``, summed
+    over the fingers; ``c`` (..., 15, 3) joint-axis angles in radians (flexion first), result (...)."""
     import torch
-    with torch.no_grad():
-        c = torch.einsum("...jk,jkc->...jc", hp.view(*hp.shape[:-1], 15, 3), B)
-        c[..., [j + 1 for j in PIP_JOINTS], 0] = ratio * c[..., PIP_JOINTS, 0]
-        hp.copy_(torch.einsum("...jc,jck->...jk", c, torch.linalg.inv(B)).reshape(hp.shape))
+    gap = (c[..., [j + 1 for j in PIP_JOINTS], 0] - ratio * c[..., PIP_JOINTS, 0]).abs()
+    return (torch.relu(gap - float(np.radians(tol_deg))) ** 2).sum(-1)
 
 
 def joint_axis_basis(model, dev, pose_dim):
