@@ -223,3 +223,12 @@ def test_provenance_survives_git_missing(monkeypatch):
     monkeypatch.setattr(provenance.subprocess, "run", no_git)
     snap = provenance.snapshot("driver")
     assert snap["git_head"] == "" and "scripts/mano/fit_surface_markers.py" in snap["files"]
+
+
+def test_sessions_from_files(tmp_path):
+    (tmp_path / "Px5_R").mkdir(); (tmp_path / "Px5_L").mkdir()
+    _touch(tmp_path / "Px5_R", "HOI.csv", "Static_trial.csv")
+    _touch(tmp_path / "Px5_L", "HOI.csv")
+    s = rf.sessions_from_files(tmp_path)
+    assert s["Px5_R"] == {"HOI": "HOI", "Static": "Static_trial"}
+    assert s["Px5_L"] == {"HOI": "HOI"}                     # no static -> none guessed

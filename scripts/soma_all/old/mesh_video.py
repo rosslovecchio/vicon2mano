@@ -6,8 +6,8 @@ every Vicon frame of the window, encoded as video on the Vicon clock instead of
 JPEGs baked into HTML (10k frames would be ~500 MB of HTML). The player places
 it beside the cameras via the trial's sync.json (docs/video_sync.md).
 
-    python scripts/soma_all/mesh_video.py results/video/P16/Trial2_HOI --step 4     # whole trial at 50 Hz
-    python scripts/soma_all/mesh_video.py results/video/P16/Trial2_HOI --n 10000   # 10k consecutive frames
+    python scripts/soma_all/old/mesh_video.py results/video/P16/Trial2_HOI --step 4     # whole trial at 50 Hz
+    python scripts/soma_all/old/mesh_video.py results/video/P16/Trial2_HOI --n 10000   # 10k consecutive frames
     -> results/video/P16/Trial2_HOI/{mesh.mp4, mesh_frames.csv, player.html}
 
 The fit is the learned-gap-fill run (results/soma/real_fill_w01/movement, every 10th frame,
@@ -36,7 +36,7 @@ import av
 import numpy as np
 from PIL import Image
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO), str(REPO / "scripts" / "mano"), str(REPO / "scripts" / "shared")]
 
 import animate_mesh as am  # noqa: E402

@@ -6,7 +6,7 @@ observations only) on: per-pair marker distances, nearest-neighbour spacing
 (how close the labeller's confusable markers sit) and missing-marker counts.
 Writes an HTML with real and synthetic clouds side by side, coloured by label.
 
-    python scripts/soma_all/preview_synth.py --out results/soma/previews/synth_vs_real_P10.html
+    python scripts/soma_all/old/preview_synth.py --out results/soma/previews/synth_vs_real_P10.html
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
 from vicon2mano.core.dataset import DATA_ROOT, MANO_DIR

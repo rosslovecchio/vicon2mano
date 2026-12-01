@@ -12,7 +12,7 @@ identical settings (P10 config, --cuda-graph --mv-chunk 3000 --mv-overlap 150):
 SOMA arms use the labels run_fullset.py produced for P10 Trial2 hands only. Score
 with scripts/mano/score_fit_vs_reference.py.
 
-    python scripts/soma_all/palm1_pin_test.py --out results/perf/palm1
+    python scripts/soma_all/old/palm1_pin_test.py --out results/perf/palm1
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import provenance  # noqa: E402
 import run_fullset as rf  # noqa: E402

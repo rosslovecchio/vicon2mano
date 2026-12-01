@@ -18,7 +18,7 @@ Columns
   overall mm    same over all fitted markers (fit.log)
   label/fit/angle  share of frames in which each flag signal fired (flags.csv)
 
-    python scripts/soma_all/trial_report.py --participants P12,P10
+    python scripts/soma_all/old/trial_report.py --participants P12,P10
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
 FINGER_JOINTS = {"thumb": (1, 2, 3, 4), "index": (5, 6, 7, 8), "middle": (9, 10, 11, 12),

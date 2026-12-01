@@ -3,7 +3,7 @@
 
 Used to train the learned filler on P10's manual relabel, whose gap-fills are unreliable.
 
-    python scripts/soma_all/keep_observed.py --labelled P10/Trial2_handsonly_manuallylabelled_filled.csv \
+    python scripts/soma_all/old/keep_observed.py --labelled P10/Trial2_handsonly_manuallylabelled_filled.csv \
         --raw P10/Trial2_handsonly.csv --out P10_trial2_manual_observed.csv
 """
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import cKDTree
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from vicon2mano.core.loader import load_csv  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])

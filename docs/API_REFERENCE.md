@@ -931,18 +931,6 @@ Calibrate the SOMA marker library to a participant from their static.
 - `write_static_html(model, lib: MarkerLibrary, cloud: np.ndarray, out: dict, path, title: str) -> None` â€” Plotly page of a static fit: the fitted mesh, the static markers, and a line from each marker to its model point.
 - `main()` â€” (no docstring)
 
-### `scripts/soma_all/compare_labels.py`
-
-Label a participant's movement trials with another SOMA model and compare with existing labels, slot by slot.
-
-
-### `scripts/soma_all/compare_statics.py`
-
-Compare each participant's historical accepted static with the static_passes.py pick, without changing either.
-
-- `row(d: Path) -> dict` â€” Scores of one static_final_fit.py output folder.
-- `main()` â€” (no docstring)
-
 ### `scripts/soma_all/eval_sample.py`
 
 Score SOMA on the manually reviewed 500-frame sample (all participants).
@@ -988,12 +976,35 @@ Gap filling for a labelled marker CSV: spline for short gaps, rigid-body (patter
 Gap-fill accuracy: cut artificial gaps where gap_fill.py's output has observed markers, fill them again, compare.
 
 
-### `scripts/soma_all/keep_observed.py`
+### `scripts/soma_all/live_viewer.py`
+
+Live 3-D player (three.js) for a movement fit: rotatable mesh + markers, played in real time.
+
+
+### `scripts/soma_all/movement_fit.py`
+
+Fit a movement trial with a final static (static_final_fit.py): shape, scale and attachments held, per-frame pose.
+
+- `fwd(go, hp, tr)` â€” (no docstring)
+
+### `scripts/soma_all/old/compare_labels.py`
+
+Label a participant's movement trials with another SOMA model and compare with existing labels, slot by slot.
+
+
+### `scripts/soma_all/old/compare_statics.py`
+
+Compare each participant's historical accepted static with the static_passes.py pick, without changing either.
+
+- `row(d: Path) -> dict` â€” Scores of one static_final_fit.py output folder.
+- `main()` â€” (no docstring)
+
+### `scripts/soma_all/old/keep_observed.py`
 
 Blank the gap-filled values of a labelled export: keep a value only where the raw Vicon export has a point there.
 
 
-### `scripts/soma_all/labels_player.py`
+### `scripts/soma_all/old/labels_player.py`
 
 Player comparing one trial's labellings beside cam1: Vicon labels, SOMA labels (no fill), learned gap fill.
 
@@ -1002,12 +1013,7 @@ Player comparing one trial's labellings beside cam1: Vicon labels, SOMA labels (
 - `fill_pane(fill: Path, rate: float, mesh: bool)` â€” (marker pane, fit, rows) of the learned-fill trial; graded by the fit's flags.json (fitted every 10th frame).
 - `main()` â€” (no docstring)
 
-### `scripts/soma_all/live_viewer.py`
-
-Live 3-D player (three.js) for a movement fit: rotatable mesh + markers, played in real time.
-
-
-### `scripts/soma_all/make_fixture.py`
+### `scripts/soma_all/old/make_fixture.py`
 
 Cut a small real-data example out of one participant's recordings, for the tutorial. NOT FOR RELEASE by itself: the folder is local, and sharing it needs release authorisation for that participant's data.
 
@@ -1015,7 +1021,7 @@ Cut a small real-data example out of one participant's recordings, for the tutor
 - `rigid_check(fixture: Path, work: Path) -> dict` â€” Cut the gap mask out of movement.csv, refill with gap_fill.py's rigid fill, and score against the cut values.
 - `main()` â€” (no docstring)
 
-### `scripts/soma_all/make_meshes.py`
+### `scripts/soma_all/old/make_meshes.py`
 
 Render the fitted-MANO mesh animation for every trial that run_fullset.py has finished fitting: results/soma/mesh/<P>/<P>_<trial>.html (the same naming and viewer as the earlier P10/P12 meshes; scripts/mano/animate_mesh.py does the rendering).
 
@@ -1025,23 +1031,49 @@ Render the fitted-MANO mesh animation for every trial that run_fullset.py has fi
 - `render(p, sg, raw, tdir, mesh_dir, args) -> bool` â€” (no docstring)
 - `main()` â€” (no docstring)
 
-### `scripts/soma_all/mesh_video.py`
+### `scripts/soma_all/old/mesh_video.py`
 
 Render a window of a trial's fitted MANO mesh to MP4 and add it to that trial's RealSense player.
 
 - `load_fit(fit_dir: Path)` â€” (fit arrays, fitted CSV rows, markers (F, N, 3), labels, status (F, N), grade (F,), note (F,)) per fitted frame.
 - `main()` â€” (no docstring)
 
-### `scripts/soma_all/movement_fit.py`
-
-Fit a movement trial with a final static (static_final_fit.py): shape, scale and attachments held, per-frame pose.
-
-- `fwd(go, hp, tr)` â€” (no docstring)
-
-### `scripts/soma_all/palm1_pin_test.py`
+### `scripts/soma_all/old/palm1_pin_test.py`
 
 Does P10's pinned Palm1 vertex hurt? Refit P10 Trial2 hands only three ways, identical settings (P10 config, --cuda-graph --mv-chunk 3000 --mv-overlap 150):
 
+- `main()` â€” (no docstring)
+
+### `scripts/soma_all/old/pick_window.py`
+
+Pick the stillest, flattest 200 frames of a mapped trial to stand in for a missing static (what was done for P1/P2: ``calibrate_static.py --session ... --window a:b``).
+
+- `window_stats(X: np.ndarray, names: list[str], length: int, stride: int, min_present: float)` â€” [(start, motion_mm_per_frame, bend_deg, min_marker_presence)] over complete-enough windows.
+- `choose(stats)` â€” (no docstring)
+- `label_agreement(raw_window: np.ndarray, names: list[str], model_path: str, device: str)` â€” (agreement among labelled points, share left unlabelled) of Vicon's column labels vs SOMA's.
+- `main()` â€” (no docstring)
+
+### `scripts/soma_all/old/preview_labels.py`
+
+Side-by-side 3-D animation: Vicon's labels vs SOMA's, no fit needed.
+
+- `chains(X, L)` â€” Line segments per finger + palm + forearm, as (name, colour, (k,3) with NaN breaks).
+- `main()` â€” (no docstring)
+
+### `scripts/soma_all/old/preview_synth.py`
+
+Does the synthetic data look like the real data? Numbers + a visual preview.
+
+- `colour(name)` â€” (no docstring)
+- `main()` â€” (no docstring)
+
+### `scripts/soma_all/old/trial_report.py`
+
+Per-trial summary of a run_fullset.py output: how extreme the fitted angles are, how well the fingers were fitted, and which flag signals fired.
+
+- `flexion_b2b(joints: np.ndarray) -> np.ndarray` â€” (T, 21, 3) -> (T, 15) degrees; same definition as export_finger_angles.flexion_angles.
+- `fit_log_residuals(log: Path) -> tuple[float, float]` â€” (no docstring)
+- `joints_from_fit(fit, model, device, frames, batch=20000) -> np.ndarray` â€” (no docstring)
 - `main()` â€” (no docstring)
 
 ### `scripts/soma_all/photo_overlay.py`
@@ -1061,29 +1093,6 @@ Overlay a participant's fitted static (mesh + markers) on their photo of the mar
 - `find_webs(im: Image.Image, px: dict, names) -> dict` â€” Pixel position of each finger web: walking from the gap between two fingertip markers toward the gap between their MCP markers, the first skin pixel. Skin mask without the closing that would fill the narrow gaps.
 - `palm_rows(mask, px, f, cam, mean, P3) -> dict` â€” Where the hand's edges are along two lines across the palm (through Index1-Pinky1's midpoint, and through Palm2, both parallel to Index1->Pinky1): signed mm from the line's anchor, positive toward Pinky1. Targets for fit_surface_markers --palm-widths. The photo is a flat projection, so this is th...
 - `draw(im, project, p, mean, view, P3, px, rigid, rigid_rms)` â€” (no docstring)
-- `main()` â€” (no docstring)
-
-### `scripts/soma_all/pick_window.py`
-
-Pick the stillest, flattest 200 frames of a mapped trial to stand in for a missing static (what was done for P1/P2: ``calibrate_static.py --session ... --window a:b``).
-
-- `window_stats(X: np.ndarray, names: list[str], length: int, stride: int, min_present: float)` â€” [(start, motion_mm_per_frame, bend_deg, min_marker_presence)] over complete-enough windows.
-- `choose(stats)` â€” (no docstring)
-- `label_agreement(raw_window: np.ndarray, names: list[str], model_path: str, device: str)` â€” (agreement among labelled points, share left unlabelled) of Vicon's column labels vs SOMA's.
-- `main()` â€” (no docstring)
-
-### `scripts/soma_all/preview_labels.py`
-
-Side-by-side 3-D animation: Vicon's labels vs SOMA's, no fit needed.
-
-- `chains(X, L)` â€” Line segments per finger + palm + forearm, as (name, colour, (k,3) with NaN breaks).
-- `main()` â€” (no docstring)
-
-### `scripts/soma_all/preview_synth.py`
-
-Does the synthetic data look like the real data? Numbers + a visual preview.
-
-- `colour(name)` â€” (no docstring)
 - `main()` â€” (no docstring)
 
 ### `scripts/soma_all/provenance.py`
@@ -1114,6 +1123,7 @@ Run the SOMA pipeline for many participants: static -> calibrate -> train -> lab
 - `resolve_static(p: str, sessions: dict[str, str], pdir: Path, overrides: dict[str, str] | None=None) -> tuple[Path | None, str]` â€” (static csv, how it was found). Never guesses beyond an exact name match.
 - `parse_kv(s: str) -> dict[str, str]` â€” 'P5=1900:2100,P6=47975:48175' -> {'P5': '1900:2100', ...}.
 - `make_pseudo_static(raw_csv: Path, window: str, out: Path) -> int` â€” Write frames a:b of a movement trial (Vicon's labels, all columns) as the stand-in static the surface fit reads. Returns the number of frames.
+- `sessions_from_files(data_root: Path) -> dict[str, dict[str, str]]` â€” {participant folder: {csv stem: csv stem}}, the static under "Static" when exactly one is named so.
 - `resolve_trials(p: str, sessions: dict[str, str], pdir: Path)` â€” [(session, slug, path or None)] for every logged session except the static.
 - `fit_args_from_config(cfg_path: Path) -> list[str]` â€” CLI flags for fit_surface_markers.py from a configs/surface_fit/*.json.
 - `present_markers(static_csv: Path) -> set[str]` â€” Hand markers the fit can use: seen in at least one frame of the static (the same rule fit_surface_markers.py applies when it builds its marker list).
@@ -1129,6 +1139,7 @@ Run the SOMA pipeline for many participants: static -> calibrate -> train -> lab
 - `part(path: Path) -> Path` â€” Temporary name for an output (same extension): renamed only on success.
 - `commit(pairs)` â€” (no docstring)
 - `step(R: Run, p, trial, stage, outputs, cmd, log, parse=None)` â€” Run ``cmd`` unless every final output exists. Outputs are (tmp, final) pairs already substituted into ``cmd``. Returns (ok, log text or '').
+- `label_trials(R: Run, p, trials, model: Path, pout: Path, force: bool) -> bool` â€” SOMA-label each (session, slug, raw) -> <pout>/<slug>/soma_labelled.csv + labels.npz; True if all ok.
 - `write_angles(fit_npz: Path, flags_csv: Path, out_csv: Path)` â€” (no docstring)
 - `do_participant(R: Run, p: str, sessions: dict[str, str])` â€” (no docstring)
 - `plan(args, sessions_all)` â€” (no docstring)
@@ -1205,12 +1216,3 @@ Train the strategySOMA labeller on synthetic clouds only.
 
 Train the learned marker filler (``strategies/soma/fill.py``) on synthetic clouds, real labelled recordings, or both.
 
-
-### `scripts/soma_all/trial_report.py`
-
-Per-trial summary of a run_fullset.py output: how extreme the fitted angles are, how well the fingers were fitted, and which flag signals fired.
-
-- `flexion_b2b(joints: np.ndarray) -> np.ndarray` â€” (T, 21, 3) -> (T, 15) degrees; same definition as export_finger_angles.flexion_angles.
-- `fit_log_residuals(log: Path) -> tuple[float, float]` â€” (no docstring)
-- `joints_from_fit(fit, model, device, frames, batch=20000) -> np.ndarray` â€” (no docstring)
-- `main()` â€” (no docstring)

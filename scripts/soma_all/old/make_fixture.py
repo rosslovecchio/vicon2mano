@@ -12,7 +12,7 @@ per excerpt row, ``row`` (0-based in the excerpt), ``source_row`` (0-based in th
 results/shared/frame_sample/manual_annotations.csv uses) and ``source_frame`` (Vicon frame number). reviewed_labels.csv
 keeps the annotation's ``source_row`` and adds ``row``.
 
-    python scripts/soma_all/make_fixture.py --participant P3 --trial "Trial2 HOI" --first 4000 --frames 6000 \\
+    python scripts/soma_all/old/make_fixture.py --participant P3 --trial "Trial2 HOI" --first 4000 --frames 6000 \\
         --train-trial "Trial2 Hands only" --out results/soma/fixture_P3
 """
 
@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO), str(REPO / "scripts/soma_all")]
 from vicon2mano.core import dataset as ds  # noqa: E402
 from vicon2mano.core.loader import csv_frame_numbers, load_csv  # noqa: E402

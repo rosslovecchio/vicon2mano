@@ -515,7 +515,7 @@ $PY scripts/soma_all/calibrate_static.py --participant P16 --static $L/static/so
 $PY scripts/soma_all/train.py --library results/soma/libraries/library_P16_final.npz --mano-dir "$D/mano_v1_2/models" \
     --steps 10000 --out results/soma/models/labeler_P16_final.pt --monitor-raw "$D/P16/trial1_handsonly.csv" \
     --monitor-truth "$D/P16/trial1_handsonly_manuallylabelled.csv" --monitor-name MANUAL
-$PY scripts/soma_all/compare_labels.py P16 --model results/soma/models/labeler_P16_final.pt --new results/soma/retrain_final
+$PY scripts/soma_all/old/compare_labels.py P16 --model results/soma/models/labeler_P16_final.pt --new results/soma/retrain_final
 $PY scripts/soma_all/fit_trials.py P16 --labels results/soma/retrain_final --work results/soma/retrain_final/movement \
     --name {p}_retrained --note "labeller retrained on the final static"
 
@@ -536,7 +536,7 @@ $PY scripts/soma_all/fit_trials.py P16 --filler results/soma/models/filler_P16.p
 
 # 4. Real-data fillers, held out by trial
 R=results/soma/real_fill; P10=$R/P10_trial2_manual_observed.csv
-$PY scripts/soma_all/keep_observed.py --labelled "$D/P10/Trial2_handsonly_manuallylabelled_filled.csv" \
+$PY scripts/soma_all/old/keep_observed.py --labelled "$D/P10/Trial2_handsonly_manuallylabelled_filled.csv" \
     --raw "$D/P10/Trial2_handsonly.csv" --out $P10
 $PY scripts/soma_all/train_filler.py --csv $P10 --out $R/filler_P10.pt
 all="Trial2_HOI Trial2_Hands_only Trial_1_HOI Trial_1_Hands_only"

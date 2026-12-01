@@ -6,7 +6,7 @@ colour, so a mislabelled marker shows up as a crossed, stretched or folded
 finger. The window defaults to the stretch of the trial where the two
 labellings disagree most.
 
-    python scripts/soma_all/preview_labels.py --raw "<P12>/Static_trial01.csv" \\
+    python scripts/soma_all/old/preview_labels.py --raw "<P12>/Static_trial01.csv" \\
         --labels results/soma/labels/P12/Trial1_handsonly/labels_P12model.npz --out results/soma/previews/P12_Trial1_handsonly_labels.html
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
 from vicon2mano.core.loader import load_csv

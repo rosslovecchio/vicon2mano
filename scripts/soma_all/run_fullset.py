@@ -21,9 +21,12 @@ surface fit. Flagged participants are listed in ``<out>/flagged.csv``; fix the
 static and re-run, the other participants are unaffected.
 
 Trial identity comes from manual_frames.csv (``Session`` -> ``CSV name``), as
-everywhere else in the repo. Only that log's participants are known (P1-P17);
-Px/Pxh have no trial list yet. P1 and P2 are skipped by default (different
-marker set, handled elsewhere).
+everywhere else in the repo. P1 and P2 are skipped by default (different
+marker set, handled elsewhere). Px/Pxh have no trial log: split them per hand
+first (scripts/soma_all/split_hands.py), then run on that folder with
+``--sessions-from-files``, where every CSV is a session named by its stem and
+the static is found by name. ``--uncalibrated-ok`` labels a participant
+without a static with the base model (labels only; no fit without a static).
 
     # what would run, nothing executed
     python scripts/soma_all/run_fullset.py --dry-run
@@ -37,6 +40,9 @@ marker set, handled elsewhere).
 
     # quick smoke test: one trial, first 2000 frames
     python scripts/soma_all/run_fullset.py --participants P12 --trials "Trial 1 Hands only" --max-frames 2000
+
+    # Px/Pxh, per hand, labels only
+    python scripts/soma_all/run_fullset.py --data-root results/soma/pxset/data --sessions-from-files         --uncalibrated-ok --skip "" --stages static,calibrate,train,label --out-root results/soma/pxset/out
 """
 
 from __future__ import annotations
@@ -108,6 +114,17 @@ def make_pseudo_static(raw_csv: Path, window: str, out: Path) -> int:
     names = [n.split(":")[-1] for n in names]
     write_wide_csv(out, X[a:b], names)
     return b - a
+
+
+def sessions_from_files(data_root: Path) -> dict[str, dict[str, str]]:
+    """{participant folder: {csv stem: csv stem}}, the static under "Static" when exactly one is named so."""
+    out = {}
+    for d in sorted(Path(data_root).iterdir()):
+        stems = [f.stem for f in sorted(d.glob("*.csv"))] if d.is_dir() else []
+        static = [x for x in stems if _norm(x) in STATIC_STEMS]
+        if stems:
+            out[d.name] = {x: x for x in stems if x not in static} | ({"Static": static[0]} if len(static) == 1 else {})
+    return out
 
 
 def resolve_trials(p: str, sessions: dict[str, str], pdir: Path):
@@ -287,6 +304,19 @@ def step(R: Run, p, trial, stage, outputs, cmd, log, parse=None):
     return True, text
 
 
+def label_trials(R: Run, p, trials, model: Path, pout: Path, force: bool) -> bool:
+    """SOMA-label each (session, slug, raw) -> <pout>/<slug>/soma_labelled.csv + labels.npz; True if all ok."""
+    ok_all = True
+    for _, sg, raw in trials:
+        tdir = pout / sg
+        lab_csv, lab_npz = tdir / "soma_labelled.csv", tdir / "labels.npz"
+        ok, _ = step(R, p, sg, "label", [(part(lab_csv), lab_csv), (part(lab_npz), lab_npz)],
+                     [PY, "scripts/soma_all/eval_trial.py", "--model", model, "--raw", raw, "--truth", "",
+                      "--csv-out", part(lab_csv), "--out", part(lab_npz)], tdir / "label.log")
+        ok_all &= ok
+    return ok_all
+
+
 def write_angles(fit_npz: Path, flags_csv: Path, out_csv: Path):
     import numpy as np
     import pandas as pd
@@ -310,7 +340,7 @@ def write_angles(fit_npz: Path, flags_csv: Path, out_csv: Path):
 
 def do_participant(R: Run, p: str, sessions: dict[str, str]):
     a = R.a
-    pdir = DATA_ROOT / p
+    pdir = Path(a.data_root) / p
     pout = R.out / p
     static, how = resolve_static(p, sessions, pdir, a.static_map)
     pseudo = a.pseudo_static.get(p)
@@ -327,15 +357,19 @@ def do_participant(R: Run, p: str, sessions: dict[str, str]):
     if missing:
         R.flag(p, "trial file missing", f"{missing} (manual_frames.csv names a file that is not on disk)")
     trials = [t for t in trials if t[2] is not None]
-    if static is None:
-        R.flag(p, "no static", how)
-        return
-    R.note(p, "", "static", "using", detail=f"{static.name} [{how}]")
-
     mano = a.mano_dir
     lib_dir, mdl_dir = Path(a.artifact_dir) / "libraries", Path(a.artifact_dir) / "models"
     base_lib = Path(a.base_library)
     base_model = Path(a.base_model)
+    if static is None:
+        if not a.uncalibrated_ok:
+            R.flag(p, "no static", how)
+            return
+        R.warn(p, "no static", f"{how}; labelled with the uncalibrated base model, not fitted")
+        if "label" in a.stages:
+            label_trials(R, p, trials, base_model, R.out / p, a.force)
+        return
+    R.note(p, "", "static", "using", detail=f"{static.name} [{how}]")
     is_base = p == BASE
     lib = base_lib if is_base else lib_dir / f"library_{p}.npz"
     model = base_model if is_base else mdl_dir / f"labeler_{p}.pt"
@@ -445,12 +479,8 @@ def do_participant(R: Run, p: str, sessions: dict[str, str]):
         lab_csv, lab_npz = tdir / "soma_labelled.csv", tdir / "labels.npz"
         fit_npz, pred_npz = tdir / "fit.npz", tdir / "pred.npz"
         flags_csv, angles_csv = tdir / "flags.csv", tdir / "angles.csv"
-        if "label" in stages:
-            ok, _ = step(R, p, sg, "label", [(part(lab_csv), lab_csv), (part(lab_npz), lab_npz)],
-                         [PY, "scripts/soma_all/eval_trial.py", "--model", model, "--raw", raw, "--truth", "",
-                          "--csv-out", part(lab_csv), "--out", part(lab_npz)], tdir / "label.log")
-            if not ok:
-                continue
+        if "label" in stages and not label_trials(R, p, [(session, sg, raw)], model, pout, a.force):
+            continue
         if "fit" in stages:
             if a.force or not (fit_npz.exists() and pred_npz.exists()):
                 # which code this fit starts with: the script can change on disk during a long run
@@ -483,8 +513,8 @@ def plan(args, sessions_all):
         want = [x.strip() for x in args.participants.split(",") if x.strip()]
         unknown = [w for w in want if w not in sessions_all]
         if unknown:
-            raise SystemExit(f"no trial list for {unknown}: only participants in manual_frames.csv "
-                             f"are known ({', '.join(ps)}); Px/Pxh need their own list first")
+            raise SystemExit(f"no trial list for {unknown}; known: {', '.join(ps)} "
+                             f"(Px/Pxh: split_hands.py, then --sessions-from-files)")
         ps = [p for p in ps if p in want]
     skip = {x.strip() for x in args.skip.split(",") if x.strip()}
     ps = [p for p in ps if p not in skip]
@@ -496,7 +526,7 @@ def dry_run(args, ps, sessions_all):
     print(f"{len(ps)} participants (skipping {args.skip or 'none'}); out {args.out_root}\n")
     total = 0
     for p in ps:
-        pdir = DATA_ROOT / p
+        pdir = Path(args.data_root) / p
         sess = sessions_all[p]
         st, how = resolve_static(p, sess, pdir, args.static_map)
         if p in args.pseudo_static:
@@ -521,6 +551,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--participants", default="all", help="comma list, or all (those in manual_frames.csv)")
+    ap.add_argument("--data-root", default=str(DATA_ROOT), help="folder of <participant>/ CSV folders")
+    ap.add_argument("--sessions-from-files", action="store_true",
+                    help="every CSV under --data-root/<P> is a session (no manual_frames.csv); for Px/Pxh")
+    ap.add_argument("--uncalibrated-ok", action="store_true",
+                    help="no static: label with the base model instead of flagging (no fit)")
     ap.add_argument("--skip", default="P1,P2", help="participants to leave out (P1/P2: other marker set)")
     ap.add_argument("--trials", default="", help="comma list of Session names or slugs to restrict to")
     ap.add_argument("--stages", default=",".join(STAGES))
@@ -541,7 +576,7 @@ def main():
     ap.add_argument("--static-map", default="", help="P5=path,P6=path ... explicit statics for participants without one")
     ap.add_argument("--pseudo-static", default="",
                     help="P5=1900:2100,... participants with no static: frames a:b of --pseudo-session stand in "
-                         "(pick them with scripts/soma_all/pick_window.py)")
+                         "(pick them with scripts/soma_all/old/pick_window.py)")
     ap.add_argument("--pseudo-session", default="Trial 1 Hands only")
     ap.add_argument("--relabel-model", default="",
                     help="P3=results/soma/models/labeler_P3.pt,... relabel that participant's static with "
@@ -566,7 +601,7 @@ def main():
     args.offset_only = parse_kv(args.offset_only)
     args.fit_config = Path(args.fit_config)
 
-    sessions_all = load_trial_sessions(REF_CSV)
+    sessions_all = sessions_from_files(args.data_root) if args.sessions_from_files else load_trial_sessions(REF_CSV)
     ps = plan(args, sessions_all)
     if args.dry_run:
         return dry_run(args, ps, sessions_all)

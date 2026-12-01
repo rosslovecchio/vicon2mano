@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Label a participant's movement trials with another SOMA model and compare with existing labels, slot by slot.
 
-    python scripts/soma_all/compare_labels.py P16 --model results/soma/models/labeler_P16_final.pt \
+    python scripts/soma_all/old/compare_labels.py P16 --model results/soma/models/labeler_P16_final.pt \
         --old results/soma/fullset --new results/soma/retrain_final
 """
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 from vicon2mano.core.dataset import find_trial_csv  # noqa: E402
 from vicon2mano.core.loader import load_csv  # noqa: E402

@@ -387,7 +387,7 @@ non-blocking `WARN` (`status.jsonl`, `fullset/warnings.csv`). P13 (no Thumb2,
 Ring2) and P17 (no Palm1, Thumb1) were the first cases: they crashed before
 this, and the fingers those markers sit on are constrained by fewer markers.
 
-**Meshes.** `python scripts/soma_all/make_meshes.py [--watch]` renders the fitted-MANO
+**Meshes.** `python scripts/soma_all/old/make_meshes.py [--watch]` renders the fitted-MANO
 mesh animation (`animate_mesh.py`: mesh + the SOMA-relabelled markers, 1,500
 sampled frames, playback rate from the raw CSV's `Trajectories` header, else
 200 Hz assumed) to `results/soma/mesh/<P>/<P>_<trial>.html` (~82 MB, ~110 s each)
@@ -412,7 +412,7 @@ Ring1 / Ring3 (expected ~47 / ~38) and P17's "Palm1" is 49.7 / 39.2 mm from
 Palm2 / Palm3 (expected ~33 / ~52; SOMA says it is Thumb1).
 
 A still, flat stretch of the participant's Trial 1 Hands only does hold every
-hand marker. `scripts/soma_all/pick_window.py` picks it (stillest + flattest 200
+hand marker. `scripts/soma_all/old/pick_window.py` picks it (stillest + flattest 200
 frames, every hand marker present in >= 95% of frames) and checks Vicon's labels
 in it against a SOMA model, counting only points SOMA labelled (in every window
 tried Vicon never conflicts; SOMA only abstains). `run_fullset.py
@@ -425,7 +425,7 @@ vs 4.3-5.3 for real statics). On this route P3 calibrates 18/18 hand markers
 and P13 17/22 with Palm1 suspect at 20 mm (38725:38925, gate 4.5 mm), the case
 `--offset-only Palm1` is for.
 
-`scripts/soma_all/trial_report.py` prints, per trial, frames with any finger joint
+`scripts/soma_all/old/trial_report.py` prints, per trial, frames with any finger joint
 above 120 deg (bone-to-bone, the repo's earlier definition, and the axis-angle
 magnitude in `angles.csv`), finger/overall fit residual, and which flag signals
 fire.

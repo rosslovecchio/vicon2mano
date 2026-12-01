@@ -4,7 +4,7 @@
 Historical: soma_transfer/static_final/<P>/<P>_static_final_params.npz, matched by sha256 to the pass it came from
 (results/soma/static_final_fit_along/<P>/pass*/). Script: the ``best`` pass in <passes>/<P>/passes.json.
 
-    python scripts/soma_all/compare_statics.py --passes results/soma/static_passes --out results/soma/static_passes/compare.csv
+    python scripts/soma_all/old/compare_statics.py --passes results/soma/static_passes --out results/soma/static_passes/compare.csv
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 from vicon2mano.core.dataset import DATA_ROOT  # noqa: E402
 

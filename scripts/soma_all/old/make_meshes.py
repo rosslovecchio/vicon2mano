@@ -11,8 +11,8 @@ The overlay is the SOMA-relabelled markers the fit actually used. Playback rate
 comes from the raw CSV's ``Trajectories`` header (200 Hz where present); the
 single-header exports have none, so 200 Hz is assumed and logged.
 
-    python scripts/soma_all/make_meshes.py                 # render what is ready, once
-    python scripts/soma_all/make_meshes.py --watch         # keep going until the fit run is done
+    python scripts/soma_all/old/make_meshes.py                 # render what is ready, once
+    python scripts/soma_all/old/make_meshes.py --watch         # keep going until the fit run is done
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import run_fullset as rf  # noqa: E402
 from vicon2mano.core.dataset import DATA_ROOT, MANO_DIR, REF_CSV, load_trial_sessions  # noqa: E402

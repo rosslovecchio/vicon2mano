@@ -16,7 +16,7 @@ window, they are checked against a SOMA model's labels (``--model``, the base
 P10 model by default), counting only points SOMA labelled; a low agreement means
 the window cannot be trusted and the script exits non-zero.
 
-    python scripts/soma_all/pick_window.py --participant P5
+    python scripts/soma_all/old/pick_window.py --participant P5
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
 
 HAND = [f"{f}{i}" for f in ("Palm", "Thumb", "Index", "Middle", "Ring", "Pinky") for i in (1, 2, 3)]

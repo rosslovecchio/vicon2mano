@@ -10,12 +10,12 @@ Uses only existing outputs (nothing is re-fitted or re-encoded):
                 takes the grade of the nearest fitted one)
 The marker panes share one view (drag to rotate). Filled markers are hollow, markers on a flagged
 finger get an orange ring, and a yellow/red border means partly/not usable (grades as in
-scripts/soma_all/mesh_video.py).
+scripts/soma_all/old/mesh_video.py).
 
-    python scripts/soma_all/labels_player.py results/video/P16/Trial2_HOI
+    python scripts/soma_all/old/labels_player.py results/video/P16/Trial2_HOI
     -> labels_player.html: cam1 + the three marker panes, with the sync strip and offset controls
 
-    python scripts/soma_all/labels_player.py results/video/P16/Trial2_HOI --mesh
+    python scripts/soma_all/old/labels_player.py results/video/P16/Trial2_HOI --mesh
     -> labels_player_mesh.html: 2x2 grid (cam1, Vicon labels, SOMA + its fitted mesh, learned fill + its
        fitted mesh), no sync controls. The meshes are drawn live from the fits' vertices at the fits'
        frames (every 10th Vicon frame, 20 Hz), so the page is ~66 MB.
@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO), str(REPO / "scripts" / "soma_all"), str(REPO / "scripts" / "mano"), str(REPO / "scripts" / "shared")]
 
 import animate_mesh as am  # noqa: E402
