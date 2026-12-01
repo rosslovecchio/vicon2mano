@@ -33,3 +33,4 @@ vicon2mano.egg-info/
 
 # MediaPipe hand landmarker model (downloaded by scripts/shared/calibrate_cameras.py)
 models/
+*.pdf

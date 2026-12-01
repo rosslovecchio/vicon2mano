@@ -63,10 +63,10 @@ hand kinematics \sep optical motion capture \sep marker labelling \sep gap filli
 \end{keyword}
 \end{frontmatter}
 
-\note{Traceability of the abstract's numbers. 0.1--15\% and 2--10$\times$: Section~\ref{sec:raw}, text only (no table;
-scope to be confirmed there). 90.1\%, 86.4\%, 80.9\%: Table~\ref{tab:bench-label}. Seven of eight: Table~\ref{tab:gapfill-cohort}
-(worst error). 10.2\% against 47.6\%: Table~\ref{tab:bench-fill} and the completeness paragraph of Section~\ref{sec:val-fill}.
-7 of 17 and 0.7\,mm, and never worse on hands-only: Table~\ref{tab:fit-cohort}.}
+%\note{Traceability of the abstract's numbers. 0.1--15\% and 2--10$\times$: Section~\ref{sec:raw}, text only (no table;
+%scope to be confirmed there). 90.1\%, 86.4\%, 80.9\%: Table~\ref{tab:bench-label}. Seven of eight: Table~\ref{tab:gapfill-cohort}
+%(worst error). 10.2\% against 47.6\%: Table~\ref{tab:bench-fill} and the completeness paragraph of Section~\ref{sec:val-fill}.
+%7 of 17 and 0.7\,mm, and never worse on hands-only: Table~\ref{tab:fit-cohort}.}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Introduction}\label{sec:intro}
@@ -227,7 +227,7 @@ order (smoke test, static search, labelling, evaluation, gap filling and fitting
 model (\texttt{build\_library.py}, then \texttt{train.py}), run the rigid-fill \texttt{fit\_trials.py} that
 \texttt{run\_realfill.sh} expects, or copy the accepted static to \texttt{static\_final/<P>}}
 
-\paragraph{Minimal pipeline} \texttt{scripts/soma\_paper/label\_and\_fill.py} takes one good static trial (complete and
+\paragraph{Minimal pipeline} \texttt{scripts/soma\_paper/}\allowbreak\texttt{label\_and\_fill.py} takes one good static trial (complete and
 correctly labelled) and raw movement trials, and runs only calibration on the static, labeller training, labelling of
 every trial, filler training on the participant's own labelled trials and gap filling. It writes labelled and filled
 marker CSVs with a status code per value (0 observed, 1 spline, 2 rigid, 3 dropped as a label jump and left empty,
@@ -431,6 +431,7 @@ Pinky3 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
 \end{tabular}
 \end{table*}
 \begin{table}[h]\centering\small
+\setlength{\tabcolsep}{2.5pt}
 \caption{Labelling accuracy (\%) against the number of absent markers and ghost points \tbd{fill; protocol above}.}\label{tab:occlusion}
 \begin{tabularx}{\linewidth}{@{}l*{4}{>{\centering\arraybackslash}X}@{}}\toprule
 Absent markers & Vicon & SOMA recipe & Cross-participant & Calibrated \\\midrule
@@ -601,6 +602,7 @@ occlusions, and occluded markers have no direct ground truth. Continuous hand-ve
 per participant and at least 5 participants, verify the markers that remain visible during a grasp
 \tbd{select, verify and annotate the grasp windows; fill Table~\ref{tab:grasp}}.
 \begin{table}[h]\centering\small
+\setlength{\tabcolsep}{2.5pt}
 \caption{Gap-filling error on verified HOI grasp windows (median / worst, mm) \tbd{fill}.}\label{tab:grasp}
 \begin{tabularx}{\linewidth}{@{}l*{4}{>{\centering\arraybackslash}X}@{}}\toprule
 Participant & Windows & Nexus rigid body & Rigid fill (ours) & Own-data filler \\\midrule
