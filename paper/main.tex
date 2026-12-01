@@ -1,9 +1,11 @@
-% Draft: method paper -- participant-calibrated SOMA-style labelling and gap filling for sparse optical hand
-% markers, with personalised MANO fitting. Step-by-step reproducibility material is kept as the implementation section.
-% Rule for this draft: only measured numbers appear; everything else is \tbd{}.
+% Draft: METHOD paper -- participant-calibrated SOMA-style labelling and gap filling for sparse optical hand
+% markers, with a reconstruction-aware MANO fit. Main text: introduction, related work, method, data and
+% evaluation protocol, results, discussion, conclusion. The step-by-step reproducibility material is in the appendix.
+% Rule for this draft: only measured numbers appear; everything not measured is a TBD macro naming what is missing
+% and which table, figure or section it fills. The "Open items" list at the very end of this file (comments) groups them.
 % Build: latexmk -pdf main.tex
-\documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.5cm]{geometry}
+% Journal of Biomechanics: Elsevier elsarticle, author-year (Harvard) references.
+\documentclass[5p,twocolumn,authoryear]{elsarticle}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
@@ -12,35 +14,27 @@
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage{listings}
-\usepackage[round,authoryear]{natbib}
 \usepackage[colorlinks,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\journal{Journal of Biomechanics}
+\sloppy\emergencystretch=2em
 
 \newcommand{\tbd}[1]{\textcolor{red}{\textbf{[TBD: #1]}}}
 \newcommand{\note}[1]{\textcolor{orange!80!black}{\textit{[Note: #1]}}}
 \newcommand{\field}[1]{\par\smallskip\noindent\textbf{#1.}\ }
 \lstset{basicstyle=\ttfamily\small,breaklines=true,columns=fullflexible,frame=single,framesep=4pt}
 
-\title{Participant-calibrated learned labelling and gap filling\\
-for sparse optical hand-marker capture during object interaction}
-\author{\tbd{First author}, \tbd{co-authors}\\ \small \tbd{affiliations}}
-\date{Draft, \today}
-
 \begin{document}
-\maketitle
 
-% ---------------------------------------------------------------------------------------------------------------
-\section*{Title options}
-\begin{enumerate}[nosep]
-  \item Participant-calibrated learned labelling and gap filling for sparse optical hand-marker capture during object interaction (current).
-  \item Adapting SOMA to sparse hand markers: calibrated labelling, own-data gap filling and personalised MANO fitting.
-\end{enumerate}
-\note{Avoid ``validated joint angles'' or ``accurate reconstruction'' in the title until there is an independent angle reference.}
+\begin{frontmatter}
+\title{Participant-calibrated learned labelling and gap filling
+for sparse optical hand-marker capture during object interaction}
+\author[aff1]{\tbd{First author}}
+\author[aff1]{\tbd{Co-authors}}
+\address[aff1]{\tbd{Affiliation}}
 
-% ---------------------------------------------------------------------------------------------------------------
 \begin{abstract}
-\noindent
 Sparse optical hand-marker recordings (here 22 markers, 200\,Hz, three per finger) are hard to label automatically
-during hand--object interaction (HOI): in 17 recorded participants, only 0.1--15\% of frames per trial were
+during hand--object interaction (HOI): in the recorded trials, only 0.1--15\% of frames per trial were
 geometrically self-consistent under the commercial labels, and HOI trials were 2--10$\times$ worse than hands-only
 trials. Learned labellers for optical motion capture, such as SOMA, are trained on synthetic point clouds from a
 statistical body model, but target dense whole-body marker sets and name hand markers as future work. We adapt this
@@ -50,18 +44,33 @@ optimal-transport (Sinkhorn) assignment and a piece vote along trajectories. We 
 participant's own labelled frames, and a MANO fit that down-weights reconstructed values and is scored on observed
 markers only. On hand-reviewed frames of the nine participants with an accepted static calibration, the calibrated
 labeller named 90.1\% of HOI marker points correctly, against 86.4\% for the same labeller trained without participant
-calibration and 80.9\% for the commercial labels. On artificial gaps in a held-out HOI trial, the own-data filler had a lower worst-case error than
+calibration and 80.9\% for the commercial labels.
+\tbd{abstract sentence: result of the SOMA-recipe baseline and ablations (Table~\ref{tab:ablate-label}); until it is
+filled the labeller is claimed only as adapted to sparse hand markers}
+On artificial gaps in a held-out HOI trial, the own-data filler had a lower worst-case error than
 rigid-body filling for seven of eight participants, and across 34 trials it left a median 10.2\% of missing values
 unfilled, against 47.6\%. With filled values down-weighted to 0.1, the fit error on observed markers was never worse
-than with rigid-body filling in hands-only trials, but was worse in 7 of 17 HOI trials, by up to 0.7\,mm. We report
-failure cases, the distinction between measured and reconstructed values, and the computational and manual effort
-required. Training is seeded, every result carries a provenance record, and the code is open.
+than with rigid-body filling in hands-only trials, but was worse in 7 of 17 HOI trials, by up to 0.7\,mm.
+\tbd{abstract sentence: paired per-participant tests and multiple-comparison correction for these comparisons
+(Table~\ref{tab:stats})}
+We report failure cases, the distinction between measured and reconstructed values, and the computational and manual
+effort required. Training is seeded, every fitted trial carries a provenance record, and code is to be released
+\tbd{repository URL, licence, DOI (Section~\ref{sec:avail})}.
 \end{abstract}
-\note{Cohort numbers from Tables~\ref{tab:bench-label}, \ref{tab:gapfill-cohort} and~\ref{tab:fit-cohort} and Section~\ref{sec:val-fill}, measured 2026-10-29.}
+
+\begin{keyword}
+hand kinematics \sep optical motion capture \sep marker labelling \sep gap filling \sep MANO \sep hand--object interaction
+\end{keyword}
+\end{frontmatter}
+
+\note{Traceability of the abstract's numbers. 0.1--15\% and 2--10$\times$: Section~\ref{sec:raw}, text only (no table;
+scope to be confirmed there). 90.1\%, 86.4\%, 80.9\%: Table~\ref{tab:bench-label}. Seven of eight: Table~\ref{tab:gapfill-cohort}
+(worst error). 10.2\% against 47.6\%: Table~\ref{tab:bench-fill} and the completeness paragraph of Section~\ref{sec:val-fill}.
+7 of 17 and 0.7\,mm, and never worse on hands-only: Table~\ref{tab:fit-cohort}.}
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Introduction and intended use}\label{sec:intro}
-Finger kinematics during object manipulation matter for rehabilitation, ergonomics and robotic hand motor control. The common laboratory standard to measure the hand kineamtic in terms of joint positions, angles, and  velocities
+\section{Introduction}\label{sec:intro}
+Finger kinematics during object manipulation matter for rehabilitation, ergonomics and robotic hand motor control. The common laboratory standard to measure the hand kinematics in terms of joint positions, angles, and  velocities
  is the optical
 capture with a sparse marker set, like VICON and Optitrack system.
  Turning such recordings into hand-model motion is
@@ -72,6 +81,8 @@ not a single algorithm but a chain of decisions, each with its own failure modes
   \item joint angles must be inferred from three markers per finger, through a hand model with participant-specific shape and marker
   attachments.
 \end{itemize}
+\tbd{cite sources for the clinical and ergonomic importance of finger kinematics and for sparse-marker optical capture
+as the laboratory standard}
 SOMA \citep{ghorbani2021soma} showed that a network trained only on synthetic marker clouds can label raw optical
 motion capture without per-subject calibration, but for dense whole-body layouts (38--67 markers) and with hands left as
 future work. A hand with three markers per finger is a different problem: neighbouring fingertips converge and swap
@@ -79,51 +90,41 @@ identity, markers sit on skin that moves over the bone, and grasps occlude marke
 this setting and extend it with gap filling and model fitting, evaluated against hand-reviewed labels on 17
 participants.
 
-\paragraph{Contributions.}
+\paragraph{Contributions}
 \begin{enumerate}[nosep]
   \item \textbf{Sparse-hand labeller.} A SOMA-style labeller whose synthetic clouds come from the MANO hand model and a
   participant marker library (a fixed surface attachment per marker plus real per-frame residuals measured on a trusted
-  trial), calibrated to each participant from one static trial (Section~\ref{sec:step-label}, Section~\ref{sec:soma-diff}).
+  trial), calibrated to each participant from one static trial (Sections~\ref{sec:m-label} and~\ref{sec:soma-diff}).
+  It is claimed only as an \emph{adaptation to sparse hand markers}: whether its differences from SOMA's recipe improve
+  accuracy depends on the baseline and ablations of Table~\ref{tab:ablate-label}, which are not yet measured
+  \tbd{fill Table~\ref{tab:ablate-label} (SOMA-recipe baseline and ablations, at least 3 seeded trainings per row)}.
   \item \textbf{Own-data gap filler.} A visibility-masked, rigid-frame-aligned network trained on the participant's own
-  labelled frames, with edge-matched blending across the gap (Section~\ref{sec:step-fill}).
+  labelled frames, with edge-matched blending across the gap (Section~\ref{sec:m-fill}). Its advantage over rigid-body
+  filling is measured on artificial gaps, not on real grasp occlusions (Section~\ref{sec:grasp}).
   \item \textbf{Reconstruction-aware fitting.} A MANO fit that weights reconstructed values below observed ones and is
   scored on observed markers only, with negative results reported (Section~\ref{sec:val-fit}).
-  \item \textbf{Cohort evaluation.} Label quality, labelling accuracy, gap-filling error and fit error against reviewed
-  frames for 17 participants, with the cases where each step does not help.
-  \item \textbf{Open, reproducible implementation} with a synthetic smoke test and per-run provenance.
+  \item \textbf{Cohort evaluation.} Label quality, labelling accuracy on reviewed frames, gap-filling error on
+  artificial gaps and fit error on observed markers, over the participants stated in each section, with the cases where
+  each step does not help.
+  \item \textbf{Reproducible implementation.} A synthetic smoke test, per-run provenance and a minimal
+  labelling-and-gap-filling pipeline (Section~\ref{sec:minimal}).
 \end{enumerate}
-\tbd{Confirm by literature search that no published SOMA-style or learned labeller exists for sparse hand-only passive
-markers with participant calibration; add any found (e.g.\ \citet{han2018online} for dense fixed-shape hand markers) to
-Section~\ref{sec:soma-diff} and the baselines.}
+\tbd{literature search confirming that no published learned labeller exists for sparse hand-only passive markers with
+participant calibration; add any found (e.g.\ \citet{han2018online} for hand markers on a fixed-shape hand) to
+Section~\ref{sec:soma-diff} and to the baselines of Table~\ref{tab:ablate-label}}
 
-\paragraph{Reproduction.} \texttt{scripts/soma\_paper/reproduce.sh} runs the stages of Section~\ref{sec:workflow} in
-order (smoke test, static search, labelling, evaluation, gap filling and fitting) with the scripts in
-\texttt{scripts/soma\_all}, which holds every script of the project. The accepted statics involved a human review that
-the script does not replace.
-
-\paragraph{Reading guide.} Sections~\ref{sec:soma-diff}--\ref{sec:workflow} define the method and give every step as
-purpose, inputs, command, expected output, acceptance checks and common failures, so that it can be rerun on another
-laboratory's data. Section~\ref{sec:validation} evaluates it.
-
-\paragraph{Supported recordings.} One hand, 22 markers (4 forearm, 3 palm, 3 per finger, 3 on the thumb), a static
-trial per participant, and movement trials with and without objects. Reduced configurations (no Palm3, two forearm
-markers) are handled separately (Section~\ref{sec:prereq}).
-
-\paragraph{Inputs and outputs.} Inputs: raw marker trajectories, a static trial, MANO model files and a set of
-hand-reviewed frames. Outputs per trial: relabelled trajectories, filled trajectories with a per-value flag
-(observed / spline / rigid / learned / empty), per-frame MANO parameters, per-frame quality flags, an interactive
-viewer and a provenance record.
-
-\paragraph{What the workflow cannot establish.} It estimates hand motion from sparse observations. It does not
-guarantee unique or anatomically correct joint angles. Fit error measures agreement with markers, not angle accuracy.
-Filled values are reconstructions, not measurements, and are kept flagged as such throughout.
-
-\paragraph{Scope of the claims.} Claims are limited to labelling accuracy against reviewed frames, gap-filling error on
+\paragraph{Scope of the claims} Claims are limited to labelling accuracy against reviewed frames, gap-filling error on
 artificial gaps, and agreement of the fit with observed markers. Cases where a step does \emph{not} help are reported,
 so that conclusions are not broader than the evidence.
+No claim is made about joint-angle accuracy.
+
+\paragraph{Organisation} Section~\ref{sec:related} places the work relative to SOMA and other labelling and filling
+methods, Section~\ref{sec:method} defines the method, Section~\ref{sec:data} the data and evaluation protocol, and
+Section~\ref{sec:validation} the results. Commands, expected outputs, acceptance checks and troubleshooting are in the
+appendices.
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Background}
+\section{Related work}\label{sec:related}
 \begin{itemize}[nosep]
   \item \textbf{Hand models.} MANO \citep{romero2017mano}: shape and pose space learned from dense scans.
   \item \textbf{Model fitting to markers.} MoSh \citep{loper2014mosh} and MoSh++/AMASS \citep{mahmood2019amass} fit body
@@ -136,16 +137,15 @@ so that conclusions are not broader than the evidence.
   hand markers on a fixed-shape hand \citep{han2018online}.
   \item \textbf{Cleaning and gap filling.} Learned denoising of optical data \citep{holden2018robust}; trajectory
   repair with a kinematic reference \citep{perepichka2019robust}; Vicon Nexus pattern, spline and rigid-body filling
-  \citep{vicon_nexus}.
+  \citep{vicon_nexus}. \tbd{complete the Vicon Nexus bibliography entry (year, version, URL): it prints as a bare key}
 \end{itemize}
 
-% ---------------------------------------------------------------------------------------------------------------
-\section{Relation to SOMA}\label{sec:soma-diff}
+\subsection{Relation to SOMA}\label{sec:soma-diff}
 We keep SOMA's core: a self-attention network over the unordered per-frame cloud, a log-space Sinkhorn layer with a
 dustbin that absorbs ghost points and missing labels, training only on synthetic clouds, and a vote of per-frame labels
 along trajectory pieces (SOMA's tracklet labelling). What changes, and why, is in Table~\ref{tab:soma-diff}. The first two
 rows are the claimed technical differences; the rest are consequences of the sparse single-hand setting.
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \caption{SOMA \citep{ghorbani2021soma} and this work. SOMA entries are taken from its paper.}\label{tab:soma-diff}
 \begin{tabularx}{\linewidth}{@{}p{2.6cm}XX@{}}\toprule
  & SOMA & This work \\\midrule
@@ -156,13 +156,631 @@ Marker set & 38--67 markers, whole body & 22 markers on one hand and forearm; th
 Failure mode targeted & Occlusion, ghosts, varying layouts & Converging fingertips, skin-mounted palm markers, long HOI occlusions \\
 Post-processing & MoSh to SMPL-X & Personalised MANO fit, gap filler (Section~\ref{sec:step-fill}) \\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 These differences are design choices, not yet shown to matter. Section~\ref{sec:val-ablate} tests each against a
 SOMA-recipe baseline trained on the same data. Until that is done, the claim is limited to ``a SOMA-style labeller
 adapted to sparse hand markers'', not to an improvement over SOMA's recipe.
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Prerequisites and example data set}\label{sec:prereq}
+\section{Method}\label{sec:method}
+The method has a participant calibration and four processing steps: labelling, gap filling, a MANO fit and diagnostics
+\tbd{Fig.~1: workflow overview with inputs, calibration, labelling, gap filling, fit, diagnostics, outputs and provenance}.
+Each is summarised here; commands, expected outputs, acceptance checks and failure cases are in
+\ref{sec:workflow}.
+
+\paragraph{Inputs and outputs} Inputs: raw marker trajectories, a static trial, MANO model files and a set of
+hand-reviewed frames. Outputs per trial: relabelled trajectories, filled trajectories with a per-value flag
+(observed / spline / rigid / learned / empty), per-frame MANO parameters, per-frame quality flags, an interactive
+viewer and a provenance record.
+
+\subsection{Participant calibration}\label{sec:m-calib}
+Each participant is calibrated once from a static trial. The fit gives the MANO shape, a global scale about the wrist, a
+static pose and the attachment of each marker to the mesh surface (a dorsal vertex of its segment, held 3\,mm out along
+the vertex normal). The loss penalises marker-to-vertex distance above a cap, markers inside the skin, and joints
+outside anatomical limits. One pin set (one MANO vertex per marker, set on P4) serves all participants; the other
+participants start from it and let each pin move along its segment to a nearby dorsal vertex (within 15\,mm), in
+repeated passes (\ref{sec:step-static}). A rule proposes a pass; the pass to accept is chosen by a human review
+of the mesh and markers. Two calibrations are in use: the movement fit uses this reviewed static, and the labeller's
+library is built from an earlier automatic calibration of the same static (marker attachments, residual offsets and
+shape), not from the reviewed static (\ref{sec:personalisation}). Whether personalising the labeller on the
+reviewed static helps is inconclusive (Section~\ref{sec:res-personalisation}).
+
+\subsection{Labeller}\label{sec:m-label}
+Following SOMA \citep{ghorbani2021soma}, a transformer encoder over the unordered per-frame cloud scores each point
+against the 22 labels, and log-space Sinkhorn normalisation with a learnable dustbin \citep{sarlin2020superglue} gives a
+soft assignment that allows ghosts and missing labels. The encoder has 8 pre-norm layers (width 128, 4 heads,
+feed-forward width 256; 1.08\,M parameters), followed by 30 Sinkhorn iterations. Training clouds are synthetic: the
+participant's marker library is posed with real library poses, with finger-block mixing, shape augmentation, marker
+drop-out, ghost points and random rotation. Participant models were trained for 10{,}000 steps of 256 synthetic clouds
+(AdamW, learning rate $10^{-3}$, seed 0). Whole trials are labelled per frame, then a piece vote along continuous
+trajectories assigns one label per piece. The differences from SOMA's recipe are listed in Table~\ref{tab:soma-diff};
+their effect is not yet measured (Section~\ref{sec:val-ablate}).
+
+\subsection{Gap filler}\label{sec:m-fill}
+A labelled position that jumps more than 8\,mm from its previous one is treated as a label switch and dropped. Gaps of
+up to 10 frames are filled by a cubic spline. For longer gaps, each frame is aligned to a template by a weighted Kabsch
+fit \citep{kabsch1976} on the near-rigid markers (Palm1--3, Index1, Middle1, Ring1, Pinky1), weighted by visibility;
+the template comes from generalised Procrustes analysis \citep{gower1975procrustes} on the training frames. A 4-layer GELU
+MLP (width 512) takes the aligned coordinates of all markers and a visibility mask and predicts every marker, and the
+output is mapped back to the laboratory frame. Frames with fewer than 3 visible near-rigid markers are not filled. The
+filler is trained on the participant's own labelled frames: each observed marker is hidden with a probability drawn per
+frame from $U(0, 0.5)$ and the loss is the mean Euclidean error on the hidden markers only (AdamW, one-cycle schedule,
+20{,}000 steps of 1{,}024 frames, seed 0). The prediction is shifted to meet the observed position at both gap edges,
+with the shift blended linearly across the gap. Because it learns from the labeller's output, its quality is bounded by
+label quality. Every value carries a status code (observed, spline, rigid, learned, empty).
+
+\subsection{Reconstruction-aware fit}\label{sec:m-fit}
+For each frame, MANO pose, global orientation and translation are fitted with the participant's static shape, scale and
+attachments held fixed, starting from the static pose moved rigidly onto that frame's palm markers. The loss combines
+marker-to-attached-vertex distance (with the 3\,mm standoff), non-penetration, a cap on marker-to-vertex distance,
+anatomical joint limits, and frame-to-frame smoothness. Each marker's terms are weighted 1 if observed and
+$w_\text{filled}=0.1$ if gap-filled. Fit error is evaluated on observed markers only, so that methods with different
+fills are compared on the same markers. A fitted frame is flagged for joint-limit violations or implausibly fast changes
+(\ref{sec:step-diag}). Fit error measures agreement with markers, not joint-angle accuracy.
+
+\subsection{Reproduction and the minimal pipeline}\label{sec:minimal}
+\paragraph{Reproduction} \texttt{scripts/soma\_paper/reproduce.sh} runs the stages of \ref{sec:workflow} in
+order (smoke test, static search, labelling, evaluation, gap filling and fitting) with the scripts in
+\texttt{scripts/soma\_all}, which holds every script of the project; scripts not used by the final pipeline are in
+\texttt{scripts/soma\_all/old}. The accepted statics involved a human review that the script does not replace.
+\tbd{make \texttt{reproduce.sh} self-contained and test it from a clean checkout: it does not yet build the P10 base
+model (\texttt{build\_library.py}, then \texttt{train.py}), run the rigid-fill \texttt{fit\_trials.py} that
+\texttt{run\_realfill.sh} expects, or copy the accepted static to \texttt{static\_final/<P>}}
+
+\paragraph{Minimal pipeline} \texttt{scripts/soma\_paper/label\_and\_fill.py} takes one good static trial (complete and
+correctly labelled) and raw movement trials, and runs only calibration on the static, labeller training, labelling of
+every trial, filler training on the participant's own labelled trials and gap filling. It writes labelled and filled
+marker CSVs with a status code per value (0 observed, 1 spline, 2 rigid, 3 dropped as a label jump and left empty,
+4 learned, 5 empty), and prints acceptance checks: a static screen, labelling on the reviewed frames if the participant
+has any, the share of values left empty per trial, and a held-out gap-fill check against the rigid fill. It has no MANO
+movement fit, joint angles, viewers, quality flags, static search or static review. Values are left empty where fewer
+than 3 near-rigid markers are visible; filled values are reconstructions, not measurements.
+
+\paragraph{Result on P4} One run on P4 (four trials, one RTX 5090, defaults of 10{,}000 labeller steps and 20{,}000 filler
+steps) took 25 min in total including the checks. The static was P4's SOMA-relabelled static from the full pipeline,
+i.e.\ not an independent good static.
+\begin{table}[h]\centering\small
+\caption{Minimal pipeline on P4: time per stage.}\label{tab:min-time}
+\begin{tabularx}{\linewidth}{@{}Xp{3.4cm}@{}}\toprule
+Stage & Time \\\midrule
+Calibrate & about 70\,s (earlier run of the same stage) \\
+Train labeller & 776\,s \\
+Label, per trial (40--65k frames) & 20--24\,s \\
+Train filler (all trials) & 215\,s \\
+Fill, per trial & 21--27\,s \\
+Checks: reviewed frames; held-out filler and rigid fill & 47\,s; 196\,s + 21\,s \\\bottomrule
+\end{tabularx}
+\end{table}
+\begin{table}[h]\centering\small
+\caption{Minimal pipeline on P4: labelling on the 20 reviewed frames (395 points), \% of real points named correctly.
+Full pipeline: the calibrated labeller of Table~\ref{tab:bench-label} (\texttt{bench\_calibrated}).}\label{tab:min-label}
+\begin{tabular}{@{}lccc@{}}\toprule
+Trial & Vicon & Minimal & Full pipeline \\\midrule
+Trial 1 HOI (5 frames) & 60.4 & 97.9 & 99.0 \\
+Trial 1 Hands only (7) & 93.6 & 100.0 & 100.0 \\
+Trial2 HOI (3) & 83.3 & 100.0 & 100.0 \\
+Trial2 Hands only (5) & 76.5 & 98.0 & 98.0 \\\bottomrule
+\end{tabular}
+\end{table}
+Values left empty per trial: 0.9--3.3\% of all values (5.5--14.5\% of the missing ones). On the held-out check on
+Trial2 HOI (filler trained without it), median / worst error in mm, rigid fill $\rightarrow$ own-data filler, was
+1.9/46.9 $\rightarrow$ 1.6/18.5 at 1\,s, 7.5/46.7 $\rightarrow$ 3.2/18.1 at 5\,s, 10.6/32.1 $\rightarrow$ 4.0/18.2 at
+10\,s and 14.9/23.4 $\rightarrow$ 7.5/16.5 at 25\,s. The full pipeline's numbers for the same trial (P4 row of
+Table~\ref{tab:gapfill-cohort}) are close but not identical: the cuts depend on which values the labels leave observed,
+and the filler was trained again. This is one participant and 20 reviewed frames: it shows the minimal pipeline is not
+far from the full one on P4, not how it generalises \tbd{run the minimal pipeline on the other eight participants with an
+accepted static and compare with Table~\ref{tab:bench-label}}.
+
+\paragraph{Where it is weaker than the full pipeline}
+\begin{itemize}[nosep]
+  \item There is no static quality gate: a bad static silently gives a bad labeller, and only a printed screen warns
+  (it fires for any hand unlike P10's). The static is not relabelled with a base model, so it must already be correct.
+  \item The filler learns from the labeller's output, so its quality is capped by label quality; with a single trial it
+  trains on the trial it fills and no held-out check is possible (a single-trial filler was no better than the rigid
+  fill for P17).
+  \item The rigid-body fill is not a fallback: with a filler, long gaps are learned only, and where the filler declines
+  the value stays empty (status 5).
+  \item There is no fit or flags, so nothing tells whether the output is physically plausible.
+  \item It needs the base library from P10 (poses, motion offsets, attachments); \texttt{labeler\_P10.pt} is needed only
+  for the cross-participant baseline and for relabelling a mislabelled static.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Data and evaluation protocol}\label{sec:data}
+\paragraph{Example data set} 17 participants were recorded at 200\,Hz with Vicon \tbd{system and camera count}.
+Movement trials were \emph{Hands only} and \emph{HOI}, in two sessions each, about 40--65k frames per trial
+\tbd{task description and objects}. Each participant also performed a static trial. Nine participants have accepted
+final statics (P3, P4, P6, P11, P12, P14, P15, P16, P17); for P17 only Trial 1 is labelled.
+\tbd{ethics approval number; consent}
+\tbd{recruitment, inclusion criteria and participant characteristics (age, sex, handedness)}
+
+\paragraph{Supported recordings} One hand, 22 markers (4 forearm, 3 palm, 3 per finger, 3 on the thumb), a static
+trial per participant, and movement trials with and without objects. Reduced configurations (no Palm3, two forearm
+markers) are handled separately (below).
+
+\paragraph{Reduced marker configurations} P1 and P2 have the same 22 marker columns on disk, but Forearm3, Forearm4
+and Palm3 are never present in any of their trials, and the remaining markers are placed differently. Anything that
+needs a Palm1--3 reference frame cannot be used for them. They get a separate 19-marker labeller and are not part of
+the cohort evaluation.
+
+\paragraph{Reviewed frames} A stratified sample of frames was reviewed by hand, weighted toward hard cases; the
+corrected exports are trustworthy only at those frames. One trial (P10 Trial2 Hands only, about 42k frames) was
+relabelled in full.
+
+\paragraph{Ground truth} (i) The hand-reviewed frames, stratified across participants and weighted toward hard
+cases; only reviewed frames are scored. (ii) The fully relabelled P10 Trial2 Hands only. (iii) \tbd{continuous
+hand-verified HOI grasp windows of 5--10\,s, 2--3 per participant, at least 5 participants}. Grasp windows verify the
+markers that remain visible during a grasp; markers that are genuinely occluded have unknown positions and no ground
+truth. Gap filling is also tested
+on artificial gaps of 1, 5, 10 and 25\,s cut where the marker was observed (8 markers, up to 6 cuts per marker and
+length, fixed seed), with fillers evaluated leave-one-trial-out. Fit error is measured on observed markers only, so that
+methods with different fills are compared on the same markers.
+
+\paragraph{Metrics} Labelling accuracy is the share of real marker points named correctly on the reviewed frames.
+Gap-filling error is the Euclidean distance between a filled value and the observed value it replaced, summarised as
+median and worst over cuts. Fit error is the distance between an observed marker and its attached vertex.
+
+\paragraph{Statistical analysis} \tbd{statistical analysis plan: paired per-participant tests for every comparison made
+in the abstract and Section~\ref{sec:validation} (Table~\ref{tab:stats}), the test used, the multiple-comparison correction
+and the effect-size summary}
+
+\paragraph{Software and environment} See \ref{sec:prereq}.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Results}\label{sec:validation}
+\note{Cohort numbers from Tables~\ref{tab:bench-label}, \ref{tab:gapfill-cohort} and~\ref{tab:fit-cohort} and Section~\ref{sec:val-fill}, measured 2026-10-29.}
+
+\subsection{Raw label quality}\label{sec:raw}
+Across 17 participants, 0.1--15\% of frames per trial were fully geometrically self-consistent under Vicon's labels;
+HOI trials were 2--10$\times$ worse than hands-only trials. Geometric self-consistency is a screening measure:
+plausible geometry does not prove a label correct, so it is not labelling accuracy (Section~\ref{sec:val-label}).
+
+\note{CLAUDE.md records the range 0.1--15.1\% for 16 trials of P7, P9, P10 and P11; the draft states 17 participants.}
+\tbd{confirm the scope of the 0.1--15\% range and of the 2--10$\times$ HOI/hands-only ratio (which participants and trials),
+add the per-trial figure (Fig.~9) and, if it was measured on fewer than 17 participants, restate it here and in the abstract}
+
+\subsection{Labelling: participant-calibrated vs cross-participant}\label{sec:val-label}
+\begin{table*}[t]\centering\small
+\caption{Labelling accuracy (\% of real points correctly labelled). Reviewed frames: all 17 participants, SOMA =
+participant-calibrated labeller after the piece vote (P5 uses the P10 model). P10 trial: the full relabelled trial, P10
+model.}\label{tab:labelling}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{Reviewed frames} & \multicolumn{2}{c}{P10 verified trial} \\
+ & Vicon & SOMA & Vicon & SOMA \\\midrule
+Hands only & 93.6 & 85.6 & 97.72 & 99.89 \\
+HOI & 71.7 & 91.8 & -- & -- \\\bottomrule
+\end{tabular}
+\end{table*}
+On all reviewed frames (411 frames, 8031 points), the calibrated labeller was more accurate than Vicon's labels on
+HOI and less accurate on Hands only (Table~\ref{tab:labelling}). The Hands-only deficit comes from one trial, P9
+Trial2 Hands only (63 of 164 frames, 52\% against 92\%), which is not yet investigated; without P9, Hands-only accuracy
+is 98.7\% against 94.5\%. On the fully relabelled P10 trial, the P10 labeller reached 99.89\% against 97.72\%; its
+library was built from that same trial, so this is a best case. \tbd{per-marker breakdown}
+
+\begin{table}[h]\centering\small
+\caption{Labelling on the nine participants with an accepted static: share of real marker points named correctly on the
+reviewed frames (\%). First number: all points pooled; in brackets: median over participants. Hands only: 72 frames,
+1462 points; HOI: 87 frames, 1695 points.}\label{tab:bench-label}
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}\toprule
+Method & Hands only & HOI \\\midrule
+Vicon raw labels & 92.9 (95.1) & 80.9 (86.4) \\
+Cross-participant labeller (P10 model) & 97.1 (96.2) & 86.4 (92.3) \\
+Participant-calibrated SOMA & 98.2 (98.7) & 90.1 (93.4) \\\bottomrule
+\end{tabularx}
+\end{table}
+On these nine, the calibrated labeller was the most accurate method in both conditions, with the cross-participant labeller
+(P10's model, our implementation, not the original SOMA) in between (Table~\ref{tab:bench-label}). Per participant, it beat Vicon for 7 of 9 participants on Hands only and 6 of 9 on
+HOI, and beat the cross-participant labeller for 5 and 7. Vicon was better on HOI for P14, P15 and P16, and on Hands only for P6
+and P11. P6 Trial 1 HOI was not scored (frame-count mismatch, Step 0).
+\note{Measured 2026-10-29 with scripts/soma\_all/eval\_sample.py (results/soma/eval/bench\_\{generic,calibrated\}\_*).}
+
+\paragraph{Personalising the labeller on the reviewed static: inconclusive}\label{sec:res-personalisation}
+P16's labeller was retrained on a library built from the reviewed static instead of the earlier automatic
+calibration. On the training monitor, Sinkhorn-assignment accuracy went from 85.0\% to 80.5\% and argmax accuracy from
+87.9\% to 86.1\%. On P16's 28 reviewed frames (554 points), Vicon scored 87.7\%, the original labeller 78.7\% and the
+retrained one 75.6\%. This is not evidence that personalisation hurts:
+\begin{itemize}[nosep]
+  \item the monitor truth is mostly unverified (only 1 of its 2000 frames was reviewed);
+  \item there is one run of each, with the same code, 10{,}000 steps, seed and monitor frames; run-to-run variance is
+  unknown \tbd{repeat seeded trainings};
+  \item the fit results with the two label sets are mixed and not like-for-like;
+  \item the proposed cause (the reviewed static's large shape coefficients, posed with another participant's library
+  poses, producing over-stretched synthetic hands) is untested.
+\end{itemize}
+
+\subsection{Baselines and ablations for the method claims}\label{sec:val-ablate}
+These experiments decide whether the labeller is a contribution beyond a re-implementation of SOMA's recipe. None is
+done yet; every empty cell is open. All rows use the reviewed frames of the nine participants with an accepted static
+(Hands only and HOI, pooled and median over participants, as Table~\ref{tab:bench-label}), the identical frames for every
+row, and \tbd{at least 3 seeded trainings per trained row, reported as mean $\pm$ sd}. Until the table is filled, the
+labeller is described only as adapted to sparse hand markers.
+\begin{table*}[t]\centering\small
+\caption{Labelling baselines and ablations: share of real points named correctly (\%); trained rows: mean $\pm$ sd over at least 3 seeds \tbd{fill all empty cells}.}\label{tab:ablate-label}
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}\toprule
+Variant & Hands only & HOI \\\midrule
+Vicon raw labels & 92.9 (95.1) & 80.9 (86.4) \\
+SOMA recipe: random 1-ring marker placement, noise model, generic MANO shape, no library residuals & \tbd{} & \tbd{} \\
+Cross-participant labeller (P10 library, no participant calibration) & 97.1 (96.2) & 86.4 (92.3) \\
+Participant-calibrated, full (ours) & 98.2 (98.7) & 90.1 (93.4) \\
+\quad without real residuals (fixed attachment only) & \tbd{} & \tbd{} \\
+\quad without finger-block pose mixing & \tbd{} & \tbd{} \\
+\quad Sinkhorn replaced by log-softmax, no dustbin & \tbd{} & \tbd{} \\
+\quad per-frame labels, no piece vote & \tbd{} & \tbd{} \\
+\quad participant's own labelled frames as library (upper bound) & \tbd{} & \tbd{} \\
+Spatial GMM + Viterbi \citep{alexanderson2017labeling} & \tbd{} & \tbd{} \\
+3-D U-Net voxel labeller & \tbd{} & \tbd{} \\
+Hungarian on mean pose & \tbd{} & \tbd{} \\\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Confusable fingertips and occlusion robustness}\label{sec:occlusion}
+The synthetic generator was built for converging fingertips, so accuracy is reported separately for the confusable
+markers and for frames where two fingertips are close, and against the number of absent markers and ghost points, in
+the form of SOMA's Table~2 so that the numbers are comparable to the original
+\tbd{define the occlusion and ghost injection protocol (on the reviewed frames or on real frames with a given number of
+absent markers) and the fingertip-distance threshold}.
+\begin{table*}[t]\centering\small
+\caption{Confusable fingertips: share of real points named correctly (\%) \tbd{fill; threshold for ``close'' fingertips}.}\label{tab:fingertip}
+\begin{tabular}{lcccccc}\toprule
+ & \multicolumn{2}{c}{Vicon} & \multicolumn{2}{c}{SOMA recipe} & \multicolumn{2}{c}{Calibrated (ours)} \\
+Marker & all frames & fingertips close & all frames & fingertips close & all frames & fingertips close \\\midrule
+Index3 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+Middle3 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+Ring3 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+Pinky3 & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
+\end{tabular}
+\end{table*}
+\begin{table}[h]\centering\small
+\caption{Labelling accuracy (\%) against the number of absent markers and ghost points \tbd{fill; protocol above}.}\label{tab:occlusion}
+\begin{tabularx}{\linewidth}{@{}l*{4}{>{\centering\arraybackslash}X}@{}}\toprule
+Absent markers & Vicon & SOMA recipe & Cross-participant & Calibrated \\\midrule
+0 & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+1 & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+2 & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+3 & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+4 & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+5 & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+5 + ghosts & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Failure analysis}\label{sec:failures}
+The unfavourable results are reported in Section~\ref{sec:val-label} and listed here with what would settle each.
+\begin{itemize}[nosep]
+  \item \textbf{Three of nine participants worse than Vicon on HOI (P14, P15, P16).} \tbd{per-marker and per-frame error
+  breakdown on these participants' reviewed HOI frames, and a comparison with the static fit quality of
+  Table~\ref{tab:static-accept}, to say whether calibration quality, the library poses or the trial explains it}
+  \item \textbf{P9 Trial2 Hands only (52\% against 92\% for Vicon, 63 of 164 frames).} P9's static is mislabelled in the
+  palm (\ref{sec:step-static}), which could affect a calibration made from it; this is untested
+  \tbd{rerun with a corrected P9 static or a static from another trial; inspect the 63 frames}
+  \item \textbf{P16 whole-hand mirroring} (Index$\leftrightarrow$Ring, Thumb$\leftrightarrow$Pinky,
+  Forearm1$\leftrightarrow$3 in 7 of the 11 reviewed frames of Trial 1 HOI, both labellers). \tbd{per-frame versus voted
+  labels on frames 14204--20255, and whether a symmetry-breaking constraint (for example on the forearm) removes it}
+  \item \textbf{P17 single-trial filler no better than the rigid fill} (Table~\ref{tab:gapfill-cohort}). \tbd{effect of a
+  second labelled trial for P17, or of training the filler with synthetic clouds added}
+\end{itemize}
+
+\subsection{Gap filling: rigid vs learned}\label{sec:val-fill}
+\begin{table*}[t]\centering\small
+\caption{Gap-fill error on artificial gaps cut where the marker was observed, P16, median / worst (mm).
+Own-data fillers are trained on the participant's other trials (test trial held out).}\label{tab:gapfill}
+\begin{tabular}{llccc}\toprule
+Gap & Trial & Rigid-body fill & Synthetic-trained filler & Own-data filler \\\midrule
+1\,s & Trial2 HOI & -- & 3.6 / 26 & 2.4 / 10 \\
+10\,s & Trial2 HOI & -- & 2.5 / 7.6 & 1.5 / 2.4 \\
+25\,s & Trial 1 HOI & 3.8 / 11.6 & 5.6 / 8.3 & 3.5 / 4.5 \\\bottomrule
+\end{tabular}
+\end{table*}
+\note{The 25\,s rigid value comes from a different set of artificial cuts than the two filler values; rerun all methods on identical cuts before submission.}
+For P16, at 5\,s and 10\,s gaps, median errors were 2.4--14.0\,mm for the rigid fill and 1.8--5.9\,mm for the
+synthetic-trained filler. Worst errors were 20--32\,mm with the synthetic filler and 7--10\,mm with the own-data filler.
+A filler trained on another participant (P10) transferred poorly, worse than the synthetic filler.
+
+For each of the other eight participants, a filler was trained without one HOI trial and tested on it against the
+rigid fill, on identical cuts (Table~\ref{tab:gapfill-cohort}). The own-data filler lowered the worst error for seven of
+eight participants (e.g.\ 44.9 to 9.8\,mm at 10\,s for P12), its median at gaps of 5\,s and longer was lower for every
+participant except P17, and it left no cut empty, where the rigid fill left 0--4 per gap length. P17, whose filler was
+trained on a single other trial, was the exception.
+\begin{table*}[t]\centering\small
+\caption{Held-out gap-fill error, median / worst (mm), rigid fill $\rightarrow$ own-data filler, identical cuts in each
+participant's held-out HOI trial (Trial2 HOI; Trial 1 HOI for P17).}\label{tab:gapfill-cohort}
+\begin{tabular}{lcccc}\toprule
+P & 1\,s & 5\,s & 10\,s & 25\,s \\\midrule
+P3 & 2.9/32.0 $\rightarrow$ 1.9/9.7 & 3.9/17.4 $\rightarrow$ 1.8/6.3 & 4.0/34.9 $\rightarrow$ 3.0/9.9 & 8.2/25.0 $\rightarrow$ 3.6/6.2 \\
+P4 & 1.8/25.5 $\rightarrow$ 1.8/17.4 & 7.5/32.6 $\rightarrow$ 3.4/16.5 & 11.2/32.1 $\rightarrow$ 4.1/16.7 & 14.7/22.9 $\rightarrow$ 5.9/14.9 \\
+P6 & 2.1/67.2 $\rightarrow$ 1.7/28.8 & 4.4/39.2 $\rightarrow$ 3.3/29.4 & 5.4/32.3 $\rightarrow$ 4.2/28.7 & -- \\
+P11 & 3.5/28.7 $\rightarrow$ 2.3/13.4 & 4.7/27.4 $\rightarrow$ 3.1/13.6 & 6.2/22.0 $\rightarrow$ 5.2/13.3 & 11.8/21.0 $\rightarrow$ 3.8/11.7 \\
+P12 & 2.9/33.0 $\rightarrow$ 1.9/17.2 & 5.3/53.1 $\rightarrow$ 2.8/14.0 & 9.9/44.9 $\rightarrow$ 4.5/9.8 & 11.4/24.0 $\rightarrow$ 5.1/5.4 \\
+P14 & 1.5/44.3 $\rightarrow$ 1.9/9.8 & 2.8/42.9 $\rightarrow$ 2.0/11.0 & 12.7/40.1 $\rightarrow$ 5.0/10.5 & 5.6/24.2 $\rightarrow$ 4.3/6.9 \\
+P15 & 4.4/25.7 $\rightarrow$ 2.8/20.1 & 9.1/24.8 $\rightarrow$ 3.6/17.0 & 8.4/47.3 $\rightarrow$ 3.6/14.9 & 8.0/47.3 $\rightarrow$ 4.8/13.5 \\
+P17 & 1.5/21.2 $\rightarrow$ 1.8/24.5 & 2.2/21.8 $\rightarrow$ 2.1/24.6 & 3.5/22.3 $\rightarrow$ 3.7/23.2 & 3.0/21.3 $\rightarrow$ 2.6/23.2 \\\bottomrule
+\end{tabular}
+\end{table*}
+\note{Measured 2026-10-29 (logs: results/soma/real\_fill/<P>\_heldout.log; P3's rigid row from the rerun after the empty-cut fix).}
+
+\paragraph{Completeness} Across the 34 trials of the nine participants, the rigid fill left 1.6--76.4\% of missing
+values empty (median 47.6\%) and the learned filler 0.0--39.1\% (median 10.2\%). The learned filler left fewer values
+empty in 29 trials, the same in 1, and more in 4 Hands-only trials (by 1.1--8.5 points); every value it left empty was
+in a frame with fewer than 3 near-rigid markers observed.
+
+\begin{table}[h]\centering\small
+\caption{Gap-filling comparison. Artificial gaps: the held-out cuts of Table~\ref{tab:gapfill-cohort}, median over
+cells of the median / median over cells of the worst error (mm). Left unfilled: median over the 34 trials.}\label{tab:bench-fill}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}*{3}{>{\centering\arraybackslash}X}@{}}\toprule
+Method & HOI grasp windows & Artificial gaps & Left unfilled \\\midrule
+Vicon/Nexus spline & \tbd{} & \tbd{} & \tbd{} \\
+Vicon/Nexus pattern & \tbd{} & \tbd{} & \tbd{} \\
+Vicon/Nexus rigid body & \tbd{} & \tbd{} & \tbd{} \\
+Rigid-body fill (ours) & \tbd{} & 4.7 / 28.7 & 47.6\% \\
+Synthetic-trained filler & \tbd{} & \tbd{} & \tbd{} \\
+Own-data filler & \tbd{} & 3.3 / 14.0 & 10.2\% \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Baselines and ablations} Table~\ref{tab:bench-fill} is to be completed with the Nexus spline, pattern and
+rigid-body fills and the synthetic-trained filler on identical cuts \tbd{run Vicon Nexus fills on the same cuts and add
+the synthetic-trained filler for all nine participants}, and the filler is ablated in Table~\ref{tab:fill-ablate}.
+\begin{table*}[t]\centering\small
+\caption{Own-data filler ablations on the held-out cuts of Table~\ref{tab:gapfill-cohort}: median / worst error (mm) over
+cells, and share left unfilled \tbd{fill all empty cells}.}\label{tab:fill-ablate}
+\begin{tabular}{lcc}\toprule
+Variant & Artificial gaps (median / worst, mm) & Left unfilled \\\midrule
+Full filler & \tbd{} & \tbd{} \\
+Without Kabsch alignment & \tbd{} & \tbd{} \\
+Without the visibility mask & \tbd{} & \tbd{} \\
+Without edge-matched blending & \tbd{} & \tbd{} \\
+MLP width and depth (\tbd{values to test}) & \tbd{} & \tbd{} \\
+Spline-then-learned hybrid for short gaps & \tbd{} & \tbd{} \\\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Movement fit: observed-only vs down-weighted reconstructions}\label{sec:val-fit}
+\begin{table}[h]\centering\small
+\caption{Fit error on observed markers only, P16, median over frames (mm): rigid fill $\rightarrow$ learned fill with filled values weighted 0.1. Two trials per condition.}\label{tab:fit}
+\begin{tabularx}{\linewidth}{@{}l*{2}{>{\centering\arraybackslash}X}@{}}\toprule
+Condition & Largest per frame & Typical per frame \\\midrule
+Hands only & 12.2 $\rightarrow$ 11.4;\; 11.7 $\rightarrow$ 11.5 & 6.4 $\rightarrow$ 6.3;\; 6.7 $\rightarrow$ 6.5 \\
+HOI & 14.3 $\rightarrow$ 14.7;\; 14.7 $\rightarrow$ 15.2 & 7.6 $\rightarrow$ 7.5;\; 7.8 $\rightarrow$ 7.7 \\\bottomrule
+\end{tabularx}
+\end{table}
+For P16, with the filled values unweighted, HOI fits were about 1\,mm worse on observed markers; down-weighting
+closed most of that gap.
+
+All nine participants were then fitted in full (every 10th frame of every trial, 167 batches, none failed) with the
+own-data filler and $w_\text{filled}=0.1$, and compared with rigid-fill fits on the same batches
+(Table~\ref{tab:fit-cohort}). On Hands only, the learned fill was never worse. On HOI it was better for five
+participants (P3, P4, P11, P12, P14) and worse on the largest error for four (P6, P15, P16, P17), by up to 0.7\,mm.
+\begin{table*}[t]\centering\small
+\caption{Change in observed-marker fit error, learned (weighted 0.1) minus rigid fill, nine participants, 17 trials per
+condition: median change in mm (range), and trials better / same / worse.}\label{tab:fit-cohort}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{Largest per frame} & \multicolumn{2}{c}{Typical per frame} \\
+Condition & Change & B / S / W & Change & B / S / W \\\midrule
+Hands only & $-0.4$ ($-0.9$ to $0.0$) & 14 / 3 / 0 & $-0.1$ ($-0.2$ to $0.0$) & 9 / 8 / 0 \\
+HOI & $-0.4$ ($-1.6$ to $+0.7$) & 10 / 0 / 7 & $-0.2$ ($-0.3$ to $+0.4$) & 13 / 2 / 2 \\\bottomrule
+\end{tabular}
+\end{table*}
+\note{Measured 2026-10-29 (logs: results/soma/real\_fill/<P>\_score.log).}
+On the same batches, 21.3\% (HOI) and 21.5\% (Hands only) of fitted frames were flagged with the rigid fill, and
+17.6\% and 17.4\% with the learned fill (per-trial medians 17.9\,$\rightarrow$\,13.5\% and 17.6\,$\rightarrow$\,16.4\%).
+Almost all flags were joint-limit violations. \tbd{weight sweep $w_\text{filled} \in \{0.03, 0.1, 0.3\}$}
+
+\begin{table*}[t]\centering\small
+\caption{Fitting configurations: fit error on observed markers (largest / typical per frame, median over the 17
+trials per condition, HOI; Hands only, mm), flagged frames (\%, same batches) and joint-angle difference (deg) relative to
+\tbd{reference configuration}.}\label{tab:bench-fit}
+\begin{tabular}{lccc}\toprule
+Configuration & Fit error & Flagged frames & Angle difference \\\midrule
+Rigid fill & 12.5/6.2; 11.1/5.4 & 21.3; 21.5 & \tbd{} \\
+Learned fill, unweighted & \tbd{} & \tbd{} & \tbd{} \\
+Learned fill, weighted 0.1 & 11.9/6.1; 10.8/5.3 & 17.6; 17.4 & \tbd{} \\
+Vicon/Nexus fill & \tbd{} & \tbd{} & \tbd{} \\
+MANO mean shape & \tbd{} & \tbd{} & \tbd{} \\
+Earlier automatic calibration & \tbd{} & \tbd{} & \tbd{} \\
+Reviewed static & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Filled-value weight} Only $w_\text{filled}=0.1$ has been tested on all nine participants; the sweep is open
+(Table~\ref{tab:weight-sweep}).
+\begin{table}[h]\centering\small
+\caption{Filled-value weight sweep: fit error on observed markers (largest / typical per frame, median over the 17 trials per
+condition, HOI; Hands only, mm) and flagged frames (\%, HOI; Hands only) \tbd{fill the 0.03, 0.3 and unweighted rows}.}\label{tab:weight-sweep}
+\begin{tabular}{lcc}\toprule
+$w_\text{filled}$ & Fit error & Flagged frames \\\midrule
+0.03 & \tbd{} & \tbd{} \\
+0.1 & 11.9/6.1; 10.8/5.3 & 17.6; 17.4 \\
+0.3 & \tbd{} & \tbd{} \\
+1 (unweighted) & \tbd{} & \tbd{} \\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Occluded markers: verified grasp windows}\label{sec:grasp}
+Artificial gaps are cut where markers are visible, mostly in easier poses, so they are optimistic for real grasp
+occlusions, and occluded markers have no direct ground truth. Continuous hand-verified HOI grasp windows of 5--10\,s, 2--3
+per participant and at least 5 participants, verify the markers that remain visible during a grasp
+\tbd{select, verify and annotate the grasp windows; fill Table~\ref{tab:grasp}}.
+\begin{table}[h]\centering\small
+\caption{Gap-filling error on verified HOI grasp windows (median / worst, mm) \tbd{fill}.}\label{tab:grasp}
+\begin{tabularx}{\linewidth}{@{}l*{4}{>{\centering\arraybackslash}X}@{}}\toprule
+Participant & Windows & Nexus rigid body & Rigid fill (ours) & Own-data filler \\\midrule
+\tbd{participant} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+\tbd{participant} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
+\tbd{participant} & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Calibration alternatives}\label{sec:val-calib}
+\tbd{all three tests}
+\begin{enumerate}[label=(\alph*),nosep]
+  \item \textbf{Synthetic test with known ground truth.} Generate marker trajectories from known hand shapes and
+  attachments; fit them with the matched shape, the MANO mean shape and a mismatched participant's shape; report
+  joint-angle error per joint.
+  \item \textbf{Real-data test.} Fit the same trials (at least 3 participants) with the MANO mean shape, the earlier
+  automatic calibration and the reviewed static; report fit error on observed markers, joint-angle differences and
+  flagged-frame rates (Table~\ref{tab:bench-fit}).
+  \item \textbf{Labeller personalisation.} Cross-participant labeller vs labeller from the earlier static vs labeller from the
+  reviewed static, on reviewed frames, with repeated seeded trainings; test scale-only or limited-shape
+  personalisation for synthetic training.
+\end{enumerate}
+Without an independent angle reference, (b) shows that angles change with the static, not which angles are correct.
+
+\begin{table}[h]\centering\small
+\caption{Joint-angle error against a known answer (synthetic trajectories from known hand shapes and attachments), degrees
+per joint \tbd{fill; no joint-angle claim is made in this paper until it is}.}\label{tab:angle-synth}
+\begin{tabularx}{\linewidth}{@{}l*{2}{>{\centering\arraybackslash}X}@{}}\toprule
+Fit shape & Median error & 95th percentile \\\midrule
+Matched shape & \tbd{} & \tbd{} \\
+MANO mean shape & \tbd{} & \tbd{} \\
+Mismatched participant's shape & \tbd{} & \tbd{} \\\bottomrule
+\end{tabularx}
+\end{table}
+\paragraph{External benchmark} The GMM and U-Net labellers are the comparators of Table~\ref{tab:ablate-label}. A public
+dense-marker hand--object data set such as GRAB \citep{taheri2020grab}, subsampled to the 22-marker layout, would give
+both a labelling benchmark and an angle reference without new recordings
+\tbd{licence; marker-layout mapping; task similarity}.
+
+\subsection{Reduced marker layout and external data}\label{sec:general}
+The reduced 19-marker configuration (P1, P2: no Forearm3, Forearm4 or Palm3) has its own participant-calibrated labeller
+and is not part of the cohort evaluation \tbd{evaluate the 19-marker labeller on the reviewed frames of P1 and P2 and fill
+Table~\ref{tab:general}}. Whether the result depends on this laboratory's markers and system is open
+\tbd{labelling accuracy on a public dense-marker hand dataset subsampled to 22 markers (dataset, licence, marker mapping), and
+a second-laboratory recording if available}.
+\begin{table}[h]\centering\small
+\caption{Labelling accuracy (\%) outside the main cohort \tbd{fill}.}\label{tab:general}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X*{2}{>{\centering\arraybackslash}X}@{}}\toprule
+Data & Vicon & Calibrated labeller \\\midrule
+19-marker layout, P1 and P2 & \tbd{} & \tbd{} \\
+Public dense-marker hand dataset, 22-marker subset & \tbd{} & \tbd{} \\
+Second laboratory & \tbd{} & \tbd{} \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Statistical comparisons}\label{sec:stats}
+\begin{table*}[t]\centering\small
+\caption{Statistical tests for the comparisons made in the abstract and results \tbd{choose and apply the test, the
+correction and the effect size; fill all empty cells}.}\label{tab:stats}
+\begin{tabular}{p{5.2cm}p{3.6cm}ccc}\toprule
+Comparison & Reported in & Test & Correction & Result \\\midrule
+Calibrated labeller vs Vicon, HOI labelling accuracy & Table~\ref{tab:bench-label} & \tbd{} & \tbd{} & \tbd{} \\
+Calibrated vs cross-participant labeller & Table~\ref{tab:bench-label} & \tbd{} & \tbd{} & \tbd{} \\
+Own-data filler vs rigid fill, worst error & Table~\ref{tab:gapfill-cohort} & \tbd{} & \tbd{} & \tbd{} \\
+Share of missing values left unfilled & Table~\ref{tab:bench-fill} & \tbd{} & \tbd{} & \tbd{} \\
+Learned vs rigid fill, fit error on observed markers & Table~\ref{tab:fit-cohort} & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Worked example: one participant}\label{sec:example}
+\note{The review suggests P3 as the introductory example and P16 for troubleshooting; switch once P3's release is
+decided.} P16 is followed from raw data to MANO motion. For each item, the figure and the command that reproduces it are given.
+\begin{enumerate}[nosep]
+  \item \textbf{Original data.} Raw Vicon labels on P16's reviewed frames: 87.7\% correct. \tbd{figure}
+  \item \textbf{Accepted static fit.} Started from P4's pins; of seven passes along the segment, pass 1 was accepted (largest marker-to-attachment
+distance 5.87\,mm, at Thumb2; fitted scale 1.05; no marker inside the skin or off the dorsal side).
+  \tbd{figure; final per-marker distances}
+  \item \textbf{A corrected label swap.} \tbd{figure: Vicon mislabel and SOMA relabel, crossed vs straight finger chains}
+  \item \textbf{A reconstructed gap.} On artificial gaps in a held-out HOI trial, the own-data filler had worst errors
+  of 7--10\,mm, against 20--32\,mm for a filler trained on synthetic clouds (Table~\ref{tab:gapfill}). \tbd{figure:
+  true, rigid-filled and learned-filled trajectory of one fingertip}
+  \item \textbf{Resulting MANO motion.} Fit error on observed markers: Table~\ref{tab:fit}. \tbd{figure: viewer}
+  \item \textbf{An unresolved failure.} Trial 1 HOI: both labellers mirror the whole hand in 7 of 11 reviewed frames
+  (frames 14204--20255), where the reviewer and Vicon agree. \tbd{figure}
+\end{enumerate}
+
+\subsection{Runtime and manual effort}
+\begin{table*}[t]\centering\small
+\caption{Practical cost per step. Labelling, filler and calibration times: P4, four trials, one RTX 5090, minimal pipeline
+(Section~\ref{sec:minimal}). \tbd{measure the empty cells: GPU memory, static-fit and movement-fit runtimes, diagnostics, and manual review time per participant}}\label{tab:bench-cost}
+\begin{tabular}{lcccc}\toprule
+Step & \shortstack{Runtime\\per trial} & \shortstack{GPU\\memory} & \shortstack{Training per\\participant} & \shortstack{Manual review\\per participant} \\\midrule
+Static fit (incl.\ photo alignment, pin review) & \tbd{} & \tbd{} & -- & \tbd{} \\
+Calibration to the static (labeller library) & -- & \tbd{} & about 70\,s & -- \\
+Labelling & 20--24\,s & \tbd{} & 776\,s & \tbd{} \\
+Gap filling & 21--27\,s & \tbd{} & 215\,s (filler) & -- \\
+Movement fit & \tbd{} & \tbd{} & -- & -- \\
+Diagnostics and viewer & \tbd{} & \tbd{} & -- & \tbd{} \\\bottomrule
+\end{tabular}
+\end{table*}
+\note{The calibration time is from an earlier run of the same stage; the 25\,min run reused its output.}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Discussion and limitations}\label{sec:recommend}
+\paragraph{Positioning} If the baselines and ablations of Table~\ref{tab:ablate-label} show that the real-residual
+marker library, participant calibration or the other differences of Table~\ref{tab:soma-diff} improve on SOMA's recipe,
+the labeller is a method contribution; if they do not, the paper is a validated adaptation and workflow
+\tbd{discussion of what the ablations show; if there is no difference, reposition as a resource paper}.
+
+\paragraph{What the workflow cannot establish} It estimates hand motion from sparse observations. It does not
+guarantee unique or anatomically correct joint angles. Fit error measures agreement with markers, not angle accuracy.
+Filled values are reconstructions, not measurements, and are kept flagged as such throughout.
+
+\paragraph{Practical recommendations}
+\begin{itemize}[nosep]
+  \item \textbf{Processing order.} Static calibration and review $\rightarrow$ labelling $\rightarrow$ labelling check on
+  reviewed frames $\rightarrow$ held-out filler check $\rightarrow$ filling $\rightarrow$ movement fit $\rightarrow$
+  diagnostics.
+  \item \textbf{Labelling.} Use a participant-calibrated labeller rather than Vicon's labels, especially for HOI
+  (90.1\% vs 80.9\% on the nine participants); check every participant on reviewed frames, since three of nine were
+  better served by Vicon on HOI.
+  \item \textbf{Gap filling.} Train the filler on the participant's own labelled trials (more than one), never on
+  another participant's; confirm on a held-out trial before use.
+  \item \textbf{Fitting.} Down-weight filled values ($w_\text{filled}=0.1$ here) and evaluate on observed markers only.
+  On HOI, compare against a rigid-fill fit, since the learned fill was worse for four of nine participants.
+  \item \textbf{When to abstain.} Leave values empty where fewer than 3 near-rigid markers are visible; treat flagged
+  frames as unreliable; exclude trials whose labels fail the reviewed-frame check. \tbd{minimum quality thresholds}
+  \item \textbf{Manual review.} Every static fit; a sample of frames per participant for labelling; flagged frames.
+  \item \textbf{Costs.} Table~\ref{tab:bench-cost}.
+  \item \textbf{Archiving.} Keep raw exports unchanged; release labelled and filled trajectories with the per-value
+  status codes, the static parameters, per-frame MANO parameters, flags and provenance records. The pin file and the
+  photo-alignment scripts are released with the code; hand photographs only if consent allows.
+  Code: \tbd{repository URL, licence, DOI}.
+\end{itemize}
+
+\paragraph{Limitations}
+\begin{itemize}[nosep]
+  \item The labeller is an adaptation of SOMA; whether its differences (Table~\ref{tab:soma-diff}) improve on SOMA's own
+  recipe is open until Table~\ref{tab:ablate-label} is complete.
+  \item The calibrated labeller was worse than Vicon on HOI for three of nine participants, and one Hands-only trial (P9
+  Trial2) is unexplained.
+  \item The 99.89\% result on P10 is a best case, because its library comes from the same trial.
+  \item Occluded markers have no direct ground truth; artificial gaps are cut where markers are visible, mostly in
+  easier poses, so they are optimistic for real grasp occlusions. The planned grasp windows address this.
+  \item Label quality bounds filler quality: the filler learns from the participant's labels, including their errors.
+  \item One filled-value weight (0.1) has been tested (on all nine participants); there is no weight sweep yet.
+  \item Fit error measures agreement with markers, not joint-angle accuracy; there is no independent angle reference.
+  \item The static calibration relies on manual review.
+  \item The minimal pipeline has no static quality gate and its filler is capped by label quality (Section~\ref{sec:minimal}); it was run on one participant.
+  \item The 0.1--15\% label-quality range and its scope are to be confirmed (Section~\ref{sec:raw}).
+  \item All data come from one laboratory and one marker set (Section~\ref{sec:general}).
+\end{itemize}
+
+\section{Conclusion}
+\tbd{two to three sentences once results are final}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section*{Data and code availability}\label{sec:avail}
+\tbd{repository URL, licence and DOI; release decision for P3's excerpt (public, controlled access or none); which labelled,
+filled, status-code, MANO-parameter, flag and provenance files are released; hand photographs only if consent allows}
+
+\section*{Ethics approval and consent}
+\tbd{ethics approval number and consent statement}
+
+\section*{Funding}
+\tbd{funding sources}
+
+\section*{Declaration of competing interest}
+\tbd{conflict-of-interest statement}
+
+\section*{CRediT authorship contribution statement}
+\tbd{CRediT roles per author}
+
+\section*{Acknowledgements}
+\tbd{acknowledgements}
+
+% ---------------------------------------------------------------------------------------------------------------
+\appendix
+\setcounter{table}{0}\renewcommand{\thetable}{A.\arabic{table}}
+\section{Prerequisites, software and smoke test}\label{sec:prereq}
 \begin{table}[h]\centering\small
 \caption{Required inputs.}\label{tab:inputs}
 \begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
@@ -177,27 +795,12 @@ Optional: photograph of the marked hand & Refine marker attachments on the palm 
 \end{tabularx}
 \end{table}
 
-\paragraph{Example data set.} 17 participants were recorded at 200\,Hz with Vicon \tbd{system and camera count}.
-Movement trials were \emph{Hands only} and \emph{HOI}, in two sessions each, about 40--65k frames per trial
-\tbd{task description and objects}. Each participant also performed a static trial. Nine participants have accepted
-final statics (P3, P4, P6, P11, P12, P14, P15, P16, P17); for P17 only Trial 1 is labelled.
-\tbd{ethics approval number; consent}
-
-\paragraph{Reduced marker configurations.} P1 and P2 have the same 22 marker columns on disk, but Forearm3, Forearm4
-and Palm3 are never present in any of their trials, and the remaining markers are placed differently. Anything that
-needs a Palm1--3 reference frame cannot be used for them. They get a separate 19-marker labeller and are not part of
-the cohort evaluation.
-
-\paragraph{Reviewed frames.} A stratified sample of frames was reviewed by hand, weighted toward hard cases; the
-corrected exports are trustworthy only at those frames. One trial (P10 Trial2 Hands only, about 42k frames) was
-relabelled in full.
-
-\paragraph{Software.} Python 3.12; \texttt{pip install -e ".[dev,train]"} plus \texttt{plotly} and
+\paragraph{Software} Python 3.12; \texttt{pip install -e ".[dev,train]"} plus \texttt{plotly} and
 \texttt{matplotlib} (this installs \texttt{chumpy}, which the official MANO files need). A CUDA GPU is recommended but not
 required. Point the scripts to MANO with the environment variable \texttt{VICON2MANO\_MANO\_DIR}; otherwise they look in
 a sibling \texttt{clean\_kinematics/mano\_v1\_2/models} directory, then under the data root.
 
-\paragraph{Start here: filling-and-fitting smoke test (synthetic data).}
+\paragraph{Start here: filling-and-fitting smoke test (synthetic data)}
 \texttt{scripts/soma\_all/quickstart\_synth.py} generates a participant from MANO alone and runs gap filling and the movement
 fit (Steps 3--4) on it. This is \emph{synthetic data, not a recording, and not a labelling test}: it checks the
 installation, file formats and commands, and that these steps recover a known answer within fixed tolerances. It says
@@ -223,7 +826,7 @@ exact values. \emph{Clean-environment check:} a fresh clone installed with only 
 given by \texttt{VICON2MANO\_MANO\_DIR}) passed the test in 145\,s. The fingerprint matched, the rigid fill and the
 local joint-rotation error (median 5.15\textdegree, 95th percentile 13.77\textdegree) agreed with the reference, and the
 learned-fill medians were 1.2--2.7\,mm. The first such run failed because \texttt{chumpy} was not declared; it now is.
-\paragraph{Real-data example.} P3, a selected successful case: its accepted static meets the 5\,mm target, and its
+\paragraph{Real-data example} P3, a selected successful case: its accepted static meets the 5\,mm target, and its
 labeller scored 98.8\% (HOI) and 99.3\% (Hands only) on the reviewed frames, against 94.2\% and 96.7\% for Vicon. An
 excerpt is prepared locally (\texttt{make\_fixture.py}: a 30\,s HOI excerpt with two reviewed frames, a training
 excerpt from another trial, the accepted static, reviewed labels and fixed gap cuts, with hashes) but is not released.
@@ -235,7 +838,7 @@ that the rigid fill reproduces the recorded reference within 0.01\,mm.
 (Section~\ref{sec:example}).
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Method and step-by-step implementation}\label{sec:workflow}
+\section{Step-by-step implementation}\label{sec:workflow}
 Every step below has the same format: purpose, inputs, procedure, command, expected output, acceptance checks and
 common failures. Commands are run from the repository root; \texttt{P} is the participant ID.
 
@@ -291,7 +894,7 @@ hashes, scores and whether the goal was met. The rule only proposes a pass.
   meeting the target, and the reviewer can choose a different pass from the script's pick.
 \end{itemize}
 \tbd{review criteria and how many fits needed refits}
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \caption{Accepted statics (historical runs). Automatic checks: dorsal, not inside the skin, pose within limits.
 Natural: deviation from the pose-recovery check (goal: $\leq$0.5\textdegree{}).}\label{tab:static-accept}
 \begin{tabular}{llccccl}\toprule
@@ -306,7 +909,7 @@ P15 & pass 2 & 8.60 & no & pass & 0.5 & no \\
 P16 & pass 1 & 5.87 & no & pass & 0.0 & no \\
 P17 & pass 4 & 4.54 & yes & pass & 1.3 & no \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 Three accepted statics meet the 5\,mm target (P3, P4, P17); only P3's also meets the script's full goal. For P6, the
 reviewer accepted pass 1 over the rule's pick, pass 4; pass 1 has the more natural pose (0.0\textdegree{} against
 2.5\textdegree) but a larger maximum distance. \tbd{override reason as recorded by the reviewer}
@@ -325,7 +928,7 @@ selection rule does not use the natural-pose check, and P15's pick failed the au
 full goal; the accepted P3 static did. Scales differed by up to 0.034, and 0--7 attachments changed. The rule therefore
 does not reproduce the reviewers' choices, and the review step remains necessary. Adding the natural-pose check to the
 rule is a candidate change that has not been made.
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \caption{Script-selected (\texttt{static\_passes.py}, one rerun) vs historical accepted statics: largest
 marker-to-attachment distance (mm), natural-pose deviation (\textdegree), scale, and attachments that differ.}\label{tab:static-compare}
 \begin{tabular}{lcccccc}\toprule
@@ -341,7 +944,7 @@ P15 & 9.08 & 8.60 & 8.8 & 0.5 & 0.897 / 0.892 & 2 \\
 P16 & 8.69 & 5.87 & 0.0 & 0.0 & 1.077 / 1.049 & 6 \\
 P17 & 4.54 & 4.54 & 2.1 & 1.3 & 0.863 / 0.862 & 0 \\\bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 \note{P4's historical static is the earlier hand-tuned fit, so its scale and attachments are not compared. Measured
 2026-11-03 (results/soma/static\_passes/compare.csv). P15--P17 were rerun after two runs had overlapped; the overlapped
 results were discarded.}
@@ -359,7 +962,7 @@ scores each point against the 22 labels, and log-space Sinkhorn normalisation wi
 layers (width 128, 4 heads, feed-forward width 256; 1.08\,M parameters), followed by 30 Sinkhorn iterations.
 Training clouds are synthetic. A marker library is calibrated on the participant's static by an earlier automatic
 calibration (marker attachments, residual offsets, shape), not by the reviewed static of Step~1
-(Section~\ref{sec:personalisation}). It is posed with real library poses, with finger-block mixing, shape augmentation,
+(\ref{sec:personalisation}). It is posed with real library poses, with finger-block mixing, shape augmentation,
 marker drop-out, ghost points and random rotation. Participant models were trained for 10{,}000 steps of 256
 synthetic clouds (AdamW, learning rate $10^{-3}$, seed 0). Whole trials are labelled per frame, then a piece vote along
 continuous trajectories assigns one label per piece.
@@ -458,272 +1061,8 @@ reviewed static, the labeller was trained on a library from an earlier automatic
 no hand model.
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Worked example: one participant}\label{sec:example}
-\note{The review suggests P3 as the introductory example and P16 for troubleshooting; switch once P3's release is
-decided.} P16 is followed from raw data to MANO motion. For each item, the figure and the command that reproduces it are given.
-\begin{enumerate}[nosep]
-  \item \textbf{Original data.} Raw Vicon labels on P16's reviewed frames: 87.7\% correct. \tbd{figure}
-  \item \textbf{Accepted static fit.} Started from P4's pins; of seven passes along the segment, pass 1 was accepted (largest marker-to-attachment
-distance 5.87\,mm, at Thumb2; fitted scale 1.05; no marker inside the skin or off the dorsal side).
-  \tbd{figure; final per-marker distances}
-  \item \textbf{A corrected label swap.} \tbd{figure: Vicon mislabel and SOMA relabel, crossed vs straight finger chains}
-  \item \textbf{A reconstructed gap.} On artificial gaps in a held-out HOI trial, the own-data filler had worst errors
-  of 7--10\,mm, against 20--32\,mm for a filler trained on synthetic clouds (Table~\ref{tab:gapfill}). \tbd{figure:
-  true, rigid-filled and learned-filled trajectory of one fingertip}
-  \item \textbf{Resulting MANO motion.} Fit error on observed markers: Table~\ref{tab:fit}. \tbd{figure: viewer}
-  \item \textbf{An unresolved failure.} Trial 1 HOI: both labellers mirror the whole hand in 7 of 11 reviewed frames
-  (frames 14204--20255), where the reviewer and Vicon agree. \tbd{figure}
-\end{enumerate}
-
-% ---------------------------------------------------------------------------------------------------------------
-\section{Validation and parameter choices}\label{sec:validation}
-The experiments below are there to justify the recommendations in Section~\ref{sec:recommend}.
-
-\paragraph{Ground truth.} (i) The hand-reviewed frames, stratified across participants and weighted toward hard
-cases; only reviewed frames are scored. (ii) The fully relabelled P10 Trial2 Hands only. (iii) \tbd{continuous
-hand-verified HOI grasp windows of 5--10\,s, 2--3 per participant, at least 5 participants}. Grasp windows verify the
-markers that remain visible during a grasp; markers that are genuinely occluded have unknown positions and no ground
-truth. Gap filling is also tested
-on artificial gaps of 1, 5, 10 and 25\,s cut where the marker was observed (8 markers, up to 6 cuts per marker and
-length, fixed seed), with fillers evaluated leave-one-trial-out. Fit error is measured on observed markers only, so that
-methods with different fills are compared on the same markers.
-
-\subsection{Raw label quality}
-Across 17 participants, 0.1--15\% of frames per trial were fully geometrically self-consistent under Vicon's labels;
-HOI trials were 2--10$\times$ worse than hands-only trials. Geometric self-consistency is a screening measure:
-plausible geometry does not prove a label correct, so it is not labelling accuracy (Section~\ref{sec:val-label}).
-
-\subsection{Labelling: participant-calibrated vs cross-participant}\label{sec:val-label}
-\begin{table}[h]\centering\small
-\caption{Labelling accuracy (\% of real points correctly labelled). Reviewed frames: all 17 participants, SOMA =
-participant-calibrated labeller after the piece vote (P5 uses the P10 model). P10 trial: the full relabelled trial, P10
-model.}\label{tab:labelling}
-\begin{tabular}{lcccc}\toprule
- & \multicolumn{2}{c}{Reviewed frames} & \multicolumn{2}{c}{P10 verified trial} \\
- & Vicon & SOMA & Vicon & SOMA \\\midrule
-Hands only & 93.6 & 85.6 & 97.72 & 99.89 \\
-HOI & 71.7 & 91.8 & -- & -- \\\bottomrule
-\end{tabular}
-\end{table}
-On all reviewed frames (411 frames, 8031 points), the calibrated labeller was more accurate than Vicon's labels on
-HOI and less accurate on Hands only (Table~\ref{tab:labelling}). The Hands-only deficit comes from one trial, P9
-Trial2 Hands only (63 of 164 frames, 52\% against 92\%), which is not yet investigated; without P9, Hands-only accuracy
-is 98.7\% against 94.5\%. On the fully relabelled P10 trial, the P10 labeller reached 99.89\% against 97.72\%; its
-library was built from that same trial, so this is a best case. \tbd{per-marker breakdown}
-
-\begin{table}[h]\centering\small
-\caption{Labelling on the nine participants with an accepted static: share of real marker points named correctly on the
-reviewed frames (\%). First number: all points pooled; in brackets: median over participants. Hands only: 72 frames,
-1462 points; HOI: 87 frames, 1695 points.}\label{tab:bench-label}
-\begin{tabular}{lcc}\toprule
-Method & Hands only & HOI \\\midrule
-Vicon raw labels & 92.9 (95.1) & 80.9 (86.4) \\
-Cross-participant labeller (P10 model) & 97.1 (96.2) & 86.4 (92.3) \\
-Participant-calibrated SOMA & 98.2 (98.7) & 90.1 (93.4) \\\bottomrule
-\end{tabular}
-\end{table}
-On these nine, the calibrated labeller was the most accurate method in both conditions, with the cross-participant labeller
-(P10's model, our implementation, not the original SOMA) in between (Table~\ref{tab:bench-label}). Per participant, it beat Vicon for 7 of 9 participants on Hands only and 6 of 9 on
-HOI, and beat the cross-participant labeller for 5 and 7. Vicon was better on HOI for P14, P15 and P16, and on Hands only for P6
-and P11. P6 Trial 1 HOI was not scored (frame-count mismatch, Step 0).
-\note{Measured 2026-10-29 with scripts/soma\_all/eval\_sample.py (results/soma/eval/bench\_\{generic,calibrated\}\_*).}
-
-\paragraph{Personalising the labeller on the reviewed static: inconclusive.}\label{sec:res-personalisation}
-P16's labeller was retrained on a library built from the reviewed static instead of the earlier automatic
-calibration. On the training monitor, Sinkhorn-assignment accuracy went from 85.0\% to 80.5\% and argmax accuracy from
-87.9\% to 86.1\%. On P16's 28 reviewed frames (554 points), Vicon scored 87.7\%, the original labeller 78.7\% and the
-retrained one 75.6\%. This is not evidence that personalisation hurts:
-\begin{itemize}[nosep]
-  \item the monitor truth is mostly unverified (only 1 of its 2000 frames was reviewed);
-  \item there is one run of each, with the same code, 10{,}000 steps, seed and monitor frames; run-to-run variance is
-  unknown \tbd{repeat seeded trainings};
-  \item the fit results with the two label sets are mixed and not like-for-like;
-  \item the proposed cause (the reviewed static's large shape coefficients, posed with another participant's library
-  poses, producing over-stretched synthetic hands) is untested.
-\end{itemize}
-
-\subsection{Gap filling: rigid vs learned}\label{sec:val-fill}
-\begin{table}[h]\centering\small
-\caption{Gap-fill error on artificial gaps cut where the marker was observed, P16, median / worst (mm).
-Own-data fillers are trained on the participant's other trials (test trial held out).}\label{tab:gapfill}
-\begin{tabular}{llccc}\toprule
-Gap & Trial & Rigid-body fill & Synthetic-trained filler & Own-data filler \\\midrule
-1\,s & Trial2 HOI & -- & 3.6 / 26 & 2.4 / 10 \\
-10\,s & Trial2 HOI & -- & 2.5 / 7.6 & 1.5 / 2.4 \\
-25\,s & Trial 1 HOI & 3.8 / 11.6 & 5.6 / 8.3 & 3.5 / 4.5 \\\bottomrule
-\end{tabular}
-\end{table}
-\note{The 25\,s rigid value comes from a different set of artificial cuts than the two filler values; rerun all methods on identical cuts before submission.}
-For P16, at 5\,s and 10\,s gaps, median errors were 2.4--14.0\,mm for the rigid fill and 1.8--5.9\,mm for the
-synthetic-trained filler. Worst errors were 20--32\,mm with the synthetic filler and 7--10\,mm with the own-data filler.
-A filler trained on another participant (P10) transferred poorly, worse than the synthetic filler.
-
-For each of the other eight participants, a filler was trained without one HOI trial and tested on it against the
-rigid fill, on identical cuts (Table~\ref{tab:gapfill-cohort}). The own-data filler lowered the worst error for seven of
-eight participants (e.g.\ 44.9 to 9.8\,mm at 10\,s for P12), its median at gaps of 5\,s and longer was lower for every
-participant except P17, and it left no cut empty, where the rigid fill left 0--4 per gap length. P17, whose filler was
-trained on a single other trial, was the exception.
-\begin{table}[h]\centering\small
-\caption{Held-out gap-fill error, median / worst (mm), rigid fill $\rightarrow$ own-data filler, identical cuts in each
-participant's held-out HOI trial (Trial2 HOI; Trial 1 HOI for P17).}\label{tab:gapfill-cohort}
-\begin{tabular}{lcccc}\toprule
-P & 1\,s & 5\,s & 10\,s & 25\,s \\\midrule
-P3 & 2.9/32.0 $\rightarrow$ 1.9/9.7 & 3.9/17.4 $\rightarrow$ 1.8/6.3 & 4.0/34.9 $\rightarrow$ 3.0/9.9 & 8.2/25.0 $\rightarrow$ 3.6/6.2 \\
-P4 & 1.8/25.5 $\rightarrow$ 1.8/17.4 & 7.5/32.6 $\rightarrow$ 3.4/16.5 & 11.2/32.1 $\rightarrow$ 4.1/16.7 & 14.7/22.9 $\rightarrow$ 5.9/14.9 \\
-P6 & 2.1/67.2 $\rightarrow$ 1.7/28.8 & 4.4/39.2 $\rightarrow$ 3.3/29.4 & 5.4/32.3 $\rightarrow$ 4.2/28.7 & -- \\
-P11 & 3.5/28.7 $\rightarrow$ 2.3/13.4 & 4.7/27.4 $\rightarrow$ 3.1/13.6 & 6.2/22.0 $\rightarrow$ 5.2/13.3 & 11.8/21.0 $\rightarrow$ 3.8/11.7 \\
-P12 & 2.9/33.0 $\rightarrow$ 1.9/17.2 & 5.3/53.1 $\rightarrow$ 2.8/14.0 & 9.9/44.9 $\rightarrow$ 4.5/9.8 & 11.4/24.0 $\rightarrow$ 5.1/5.4 \\
-P14 & 1.5/44.3 $\rightarrow$ 1.9/9.8 & 2.8/42.9 $\rightarrow$ 2.0/11.0 & 12.7/40.1 $\rightarrow$ 5.0/10.5 & 5.6/24.2 $\rightarrow$ 4.3/6.9 \\
-P15 & 4.4/25.7 $\rightarrow$ 2.8/20.1 & 9.1/24.8 $\rightarrow$ 3.6/17.0 & 8.4/47.3 $\rightarrow$ 3.6/14.9 & 8.0/47.3 $\rightarrow$ 4.8/13.5 \\
-P17 & 1.5/21.2 $\rightarrow$ 1.8/24.5 & 2.2/21.8 $\rightarrow$ 2.1/24.6 & 3.5/22.3 $\rightarrow$ 3.7/23.2 & 3.0/21.3 $\rightarrow$ 2.6/23.2 \\\bottomrule
-\end{tabular}
-\end{table}
-\note{Measured 2026-10-29 (logs: results/soma/real\_fill/<P>\_heldout.log; P3's rigid row from the rerun after the empty-cut fix).}
-
-\paragraph{Completeness.} Across the 34 trials of the nine participants, the rigid fill left 1.6--76.4\% of missing
-values empty (median 47.6\%) and the learned filler 0.0--39.1\% (median 10.2\%). The learned filler left fewer values
-empty in 29 trials, the same in 1, and more in 4 Hands-only trials (by 1.1--8.5 points); every value it left empty was
-in a frame with fewer than 3 near-rigid markers observed.
-
-\begin{table}[h]\centering\small
-\caption{Gap-filling comparison. Artificial gaps: the held-out cuts of Table~\ref{tab:gapfill-cohort}, median over
-cells of the median / median over cells of the worst error (mm). Left unfilled: median over the 34 trials.}\label{tab:bench-fill}
-\begin{tabular}{lccc}\toprule
-Method & HOI grasp windows & Artificial gaps & Left unfilled \\\midrule
-Vicon/Nexus spline & \tbd{} & \tbd{} & \tbd{} \\
-Vicon/Nexus pattern & \tbd{} & \tbd{} & \tbd{} \\
-Vicon/Nexus rigid body & \tbd{} & \tbd{} & \tbd{} \\
-Rigid-body fill (ours) & \tbd{} & 4.7 / 28.7 & 47.6\% \\
-Synthetic-trained filler & \tbd{} & \tbd{} & \tbd{} \\
-Own-data filler & \tbd{} & 3.3 / 14.0 & 10.2\% \\\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Movement fit: observed-only vs down-weighted reconstructions}\label{sec:val-fit}
-\begin{table}[h]\centering\small
-\caption{Fit error on observed markers only, P16, median over frames (mm): rigid fill $\rightarrow$ learned fill with filled values weighted 0.1. Two trials per condition.}\label{tab:fit}
-\begin{tabular}{lcc}\toprule
-Condition & Largest per frame & Typical per frame \\\midrule
-Hands only & 12.2 $\rightarrow$ 11.4;\; 11.7 $\rightarrow$ 11.5 & 6.4 $\rightarrow$ 6.3;\; 6.7 $\rightarrow$ 6.5 \\
-HOI & 14.3 $\rightarrow$ 14.7;\; 14.7 $\rightarrow$ 15.2 & 7.6 $\rightarrow$ 7.5;\; 7.8 $\rightarrow$ 7.7 \\\bottomrule
-\end{tabular}
-\end{table}
-For P16, with the filled values unweighted, HOI fits were about 1\,mm worse on observed markers; down-weighting
-closed most of that gap.
-
-All nine participants were then fitted in full (every 10th frame of every trial, 167 batches, none failed) with the
-own-data filler and $w_\text{filled}=0.1$, and compared with rigid-fill fits on the same batches
-(Table~\ref{tab:fit-cohort}). On Hands only, the learned fill was never worse. On HOI it was better for five
-participants (P3, P4, P11, P12, P14) and worse on the largest error for four (P6, P15, P16, P17), by up to 0.7\,mm.
-\begin{table}[h]\centering\small
-\caption{Change in observed-marker fit error, learned (weighted 0.1) minus rigid fill, nine participants, 17 trials per
-condition: median change in mm (range), and trials better / same / worse.}\label{tab:fit-cohort}
-\begin{tabular}{lcccc}\toprule
- & \multicolumn{2}{c}{Largest per frame} & \multicolumn{2}{c}{Typical per frame} \\
-Condition & Change & B / S / W & Change & B / S / W \\\midrule
-Hands only & $-0.4$ ($-0.9$ to $0.0$) & 14 / 3 / 0 & $-0.1$ ($-0.2$ to $0.0$) & 9 / 8 / 0 \\
-HOI & $-0.4$ ($-1.6$ to $+0.7$) & 10 / 0 / 7 & $-0.2$ ($-0.3$ to $+0.4$) & 13 / 2 / 2 \\\bottomrule
-\end{tabular}
-\end{table}
-\note{Measured 2026-10-29 (logs: results/soma/real\_fill/<P>\_score.log).}
-On the same batches, 21.3\% (HOI) and 21.5\% (Hands only) of fitted frames were flagged with the rigid fill, and
-17.6\% and 17.4\% with the learned fill (per-trial medians 17.9\,$\rightarrow$\,13.5\% and 17.6\,$\rightarrow$\,16.4\%).
-Almost all flags were joint-limit violations. \tbd{weight sweep $w_\text{filled} \in \{0.03, 0.1, 0.3\}$}
-
-\begin{table}[h]\centering\small
-\caption{Fitting configurations: fit error on observed markers (largest / typical per frame, median over the 17
-trials per condition, HOI; Hands only, mm), flagged frames (\%, same batches) and joint-angle difference (deg) relative to
-\tbd{reference configuration}.}\label{tab:bench-fit}
-\begin{tabular}{lccc}\toprule
-Configuration & Fit error & Flagged frames & Angle difference \\\midrule
-Rigid fill & 12.5/6.2; 11.1/5.4 & 21.3; 21.5 & \tbd{} \\
-Learned fill, unweighted & \tbd{} & \tbd{} & \tbd{} \\
-Learned fill, weighted 0.1 & 11.9/6.1; 10.8/5.3 & 17.6; 17.4 & \tbd{} \\
-Vicon/Nexus fill & \tbd{} & \tbd{} & \tbd{} \\
-MANO mean shape & \tbd{} & \tbd{} & \tbd{} \\
-Earlier automatic calibration & \tbd{} & \tbd{} & \tbd{} \\
-Reviewed static & \tbd{} & \tbd{} & \tbd{} \\\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Baselines and ablations for the method claims}\label{sec:val-ablate}
-These experiments decide whether the labeller and filler are a contribution beyond a re-implementation. None is done
-yet; every cell is open. All use the reviewed frames of the nine participants with an accepted static (Hands only and
-HOI, pooled and median over participants, as Table~\ref{tab:bench-label}), identical frames for every row, and
-\tbd{at least 3 seeded trainings per row, reported as mean $\pm$ sd}.
-\begin{table}[h]\centering\small
-\caption{Labelling baselines and ablations: share of real points named correctly (\%).}\label{tab:ablate-label}
-\begin{tabular}{lcc}\toprule
-Variant & Hands only & HOI \\\midrule
-Vicon raw labels & 92.9 (95.1) & 80.9 (86.4) \\
-SOMA recipe: random 1-ring marker placement, noise model, generic MANO shape, no library residuals & \tbd{} & \tbd{} \\
-Cross-participant labeller (P10 library, no participant calibration) & 97.1 (96.2) & 86.4 (92.3) \\
-Participant-calibrated, full (ours) & 98.2 (98.7) & 90.1 (93.4) \\
-\quad without real residuals (fixed attachment only) & \tbd{} & \tbd{} \\
-\quad without finger-block pose mixing & \tbd{} & \tbd{} \\
-\quad Sinkhorn replaced by log-softmax, no dustbin & \tbd{} & \tbd{} \\
-\quad per-frame labels, no piece vote & \tbd{} & \tbd{} \\
-\quad participant's own labelled frames as library (upper bound) & \tbd{} & \tbd{} \\
-Spatial GMM + Viterbi \citep{alexanderson2017labeling} & \tbd{} & \tbd{} \\
-3-D U-Net voxel labeller & \tbd{} & \tbd{} \\
-Hungarian on mean pose & \tbd{} & \tbd{} \\\bottomrule
-\end{tabular}
-\end{table}
-\begin{itemize}[nosep]
-  \item \textbf{Confusable fingertips.} Report accuracy separately for the confusable markers (Index3, Middle3, Ring3,
-  Pinky3) and for frames where two fingertips are within \tbd{threshold} mm: the case the synthetic generator was built for.
-  \item \textbf{Occlusion robustness.} Accuracy against the number of absent markers (0--5) and added ghost points, as in
-  SOMA's Table~2, so the numbers are comparable to the original.
-  \item \textbf{Layout transfer.} Evaluate the reduced 19-marker configuration (P1, P2) with a participant-calibrated model.
-  \item \textbf{Static quality.} Accuracy against the accepted static's maximum marker-to-attachment distance
-  (Table~\ref{tab:static-accept}), to show how much calibration quality matters, and the P16 personalisation result
-  (Section~\ref{sec:res-personalisation}) repeated over seeds.
-  \item \textbf{Failures.} Explain P9 Trial2 Hands only (52\% against 92\% for Vicon) and the P16 whole-hand mirroring
-  \tbd{cause and, if possible, a fix}; a method paper cannot leave them as open anecdotes.
-  \item \textbf{External data.} Labelling accuracy on a public dense-marker hand dataset subsampled to 22 markers
-  \tbd{dataset, licence, marker mapping}, to show the result does not depend on this laboratory's markers.
-\end{itemize}
-Gap filling needs the same treatment: Table~\ref{tab:bench-fill} is to be completed with the Nexus baselines and the
-synthetic-trained filler on identical cuts, plus \tbd{ablations: without Kabsch alignment, without the visibility
-mask, without edge-matched blending, MLP width and depth, and a spline-then-learned hybrid for short gaps}. Also
-\tbd{statistical tests (paired, per participant) for every comparison claimed in the abstract}.
-
-\subsection{Calibration alternatives}\label{sec:val-calib}
-\tbd{all three tests}
-\begin{enumerate}[label=(\alph*),nosep]
-  \item \textbf{Synthetic test with known ground truth.} Generate marker trajectories from known hand shapes and
-  attachments; fit them with the matched shape, the MANO mean shape and a mismatched participant's shape; report
-  joint-angle error per joint.
-  \item \textbf{Real-data test.} Fit the same trials (at least 3 participants) with the MANO mean shape, the earlier
-  automatic calibration and the reviewed static; report fit error on observed markers, joint-angle differences and
-  flagged-frame rates (Table~\ref{tab:bench-fit}).
-  \item \textbf{Labeller personalisation.} Cross-participant labeller vs labeller from the earlier static vs labeller from the
-  reviewed static, on reviewed frames, with repeated seeded trainings; test scale-only or limited-shape
-  personalisation for synthetic training.
-\end{enumerate}
-Without an independent angle reference, (b) shows that angles change with the static, not which angles are correct.
-
-\subsection{Runtime and manual effort}
-\begin{table}[h]\centering\small
-\caption{Practical cost per step. \tbd{}}\label{tab:bench-cost}
-\begin{tabular}{lcccc}\toprule
-Step & \shortstack{Runtime\\per trial} & \shortstack{GPU\\memory} & \shortstack{Training per\\participant} & \shortstack{Manual review\\per participant} \\\midrule
-Static fit (incl.\ photo alignment, pin review) & \tbd{} & \tbd{} & -- & \tbd{} \\
-Labelling & \tbd{} & \tbd{} & \tbd{} & \tbd{} \\
-Gap filling & \tbd{} & \tbd{} & \tbd{} & -- \\
-Movement fit & \tbd{} & \tbd{} & -- & -- \\
-Diagnostics and viewer & \tbd{} & \tbd{} & -- & \tbd{} \\\bottomrule
-\end{tabular}
-\end{table}
-
-\paragraph{External benchmark.} The GMM and U-Net labellers are the comparators of Table~\ref{tab:ablate-label}. A public
-dense-marker hand--object data set such as GRAB \citep{taheri2020grab}, subsampled to the 22-marker layout, would give
-both a labelling benchmark and an angle reference without new recordings
-\tbd{licence; marker-layout mapping; task similarity}.
-
-% ---------------------------------------------------------------------------------------------------------------
 \section{Troubleshooting}\label{sec:trouble}
-\begin{table}[h]\centering\small
+\begin{table*}[t]\centering\small
 \caption{Symptoms seen in this data set, their likely causes, and what to check.}\label{tab:trouble}
 \begin{tabularx}{\linewidth}{@{}p{3.6cm}p{3.8cm}X@{}}\toprule
 Symptom & Possible cause & What to check \\\midrule
@@ -739,51 +1078,32 @@ Filling leaves values empty & Fewer than 3 near-rigid markers visible & Visibili
 Filler no better than rigid fill & Too little own training data (one trial) or another participant's filler & Number of training trials; held-out check \\
 Many flagged frames & Joint-limit violations & Flagged frames in the viewer; static calibration \\\bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Practical recommendations and release}\label{sec:recommend}
-\begin{itemize}[nosep]
-  \item \textbf{Processing order.} Static calibration and review $\rightarrow$ labelling $\rightarrow$ labelling check on
-  reviewed frames $\rightarrow$ held-out filler check $\rightarrow$ filling $\rightarrow$ movement fit $\rightarrow$
-  diagnostics.
-  \item \textbf{Labelling.} Use a participant-calibrated labeller rather than Vicon's labels, especially for HOI
-  (90.1\% vs 80.9\% on the nine participants); check every participant on reviewed frames, since three of nine were
-  better served by Vicon on HOI.
-  \item \textbf{Gap filling.} Train the filler on the participant's own labelled trials (more than one), never on
-  another participant's; confirm on a held-out trial before use.
-  \item \textbf{Fitting.} Down-weight filled values ($w_\text{filled}=0.1$ here) and evaluate on observed markers only.
-  On HOI, compare against a rigid-fill fit, since the learned fill was worse for four of nine participants.
-  \item \textbf{When to abstain.} Leave values empty where fewer than 3 near-rigid markers are visible; treat flagged
-  frames as unreliable; exclude trials whose labels fail the reviewed-frame check. \tbd{minimum quality thresholds}
-  \item \textbf{Manual review.} Every static fit; a sample of frames per participant for labelling; flagged frames.
-  \item \textbf{Costs.} Table~\ref{tab:bench-cost}.
-  \item \textbf{Archiving.} Keep raw exports unchanged; release labelled and filled trajectories with the per-value
-  status codes, the static parameters, per-frame MANO parameters, flags and provenance records. The pin file and the
-  photo-alignment scripts are released with the code; hand photographs only if consent allows.
-  Code: \tbd{repository URL, licence, DOI}.
-\end{itemize}
-
-\paragraph{Limitations.}
-\begin{itemize}[nosep]
-  \item The labeller is an adaptation of SOMA; whether its differences (Table~\ref{tab:soma-diff}) improve on SOMA's own
-  recipe is open until Table~\ref{tab:ablate-label} is complete.
-  \item The calibrated labeller was worse than Vicon on HOI for three of nine participants, and one Hands-only trial (P9
-  Trial2) is unexplained.
-  \item The 99.89\% result on P10 is a best case, because its library comes from the same trial.
-  \item Occluded markers have no direct ground truth; artificial gaps are cut where markers are visible, mostly in
-  easier poses, so they are optimistic for real grasp occlusions. The planned grasp windows address this.
-  \item Label quality bounds filler quality: the filler learns from the participant's labels, including their errors.
-  \item One filled-value weight (0.1) has been tested (on all nine participants); there is no weight sweep yet.
-  \item Fit error measures agreement with markers, not joint-angle accuracy; there is no independent angle reference.
-  \item The static calibration relies on manual review.
-\end{itemize}
-
-\section{Conclusion}
-\tbd{two to three sentences once results are final}
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
 
 % ---------------------------------------------------------------------------------------------------------------
-\section*{Figures and tables}
+\clearpage
+\section*{AUTHOR CHECKLIST (remove before submission)}
+\subsection*{Title options}
+\begin{enumerate}[nosep]
+  \item Participant-calibrated learned labelling and gap filling for sparse optical hand-marker capture during object interaction (current).
+  \item Adapting SOMA to sparse hand markers: calibrated labelling, own-data gap filling and personalised MANO fitting.
+\end{enumerate}
+\note{Avoid ``validated joint angles'' or ``accurate reconstruction'' in the title until there is an independent angle reference.}
+
+\subsection*{Front matter and journal requirements}
+\begin{itemize}[nosep]
+  \item \tbd{authors, affiliations and corresponding author}
+  \item \tbd{highlights (separate file for Journal of Biomechanics)}
+  \item \tbd{graphical abstract, if required}
+  \item \tbd{ethics approval number, consent, funding, conflict of interest, CRediT statement, acknowledgements (back matter above)}
+  \item \tbd{Vicon system and camera count; task description and objects (Section~\ref{sec:data})}
+  \item \tbd{conclusion (two to three sentences once results are final)}
+\end{itemize}
+\subsection*{Figures and tables}
 \begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
 Item & Content \\\midrule
 Fig.~1 & Workflow overview: inputs, steps 0--5, outputs and provenance. \\
@@ -796,7 +1116,7 @@ Fig.~12 & Filled-value weight sweep. \tbd{} \\
 Fig.~13 & Joint-angle error vs shape mismatch (synthetic). \tbd{} \\\bottomrule
 \end{tabularx}
 
-\section*{Expected reviewer objections}
+\subsection*{Expected reviewer objections}
 \begin{tabularx}{\linewidth}{@{}XX@{}}\toprule
 Objection & Answer / planned validation \\\midrule
 ``This is SOMA with a different dataset.'' & Table~\ref{tab:soma-diff} lists the changes (real-residual marker library, participant calibration, MANO, sparse layout). Table~\ref{tab:ablate-label} tests each against a SOMA-recipe baseline. \tbd{Results; if no difference, retreat to a resource paper.} \\
@@ -812,6 +1132,109 @@ Objection & Answer / planned validation \\\midrule
 ``Is personalisation necessary?'' & Calibration tests (a)--(c), Section~\ref{sec:val-calib}. \tbd{} \\\bottomrule
 \end{tabularx}
 
-\bibliographystyle{plainnat}
-\bibliography{references}
+
+% ============================================================================================================
+% OPEN ITEMS (generated from the TBD macros in this file; keep in sync by hand). Not typeset.
+% Total: 254 TBD macros = 77 named + 177 empty table cells (each empty cell belongs to the
+% table whose caption carries a named TBD; the cell's row and column say which value is missing).
+% ============================================================================================================
+% -- EXPERIMENTS (40)
+%   [front] abstract sentence: result of the SOMA-recipe baseline and ablations (Table~\ref{tab:ablate-label}); until it is filled the labeller is claimed only as adapted to sparse hand markers
+%   [sec:intro] fill Table~\ref{tab:ablate-label} (SOMA-recipe baseline and ablations, at least 3 seeded trainings per row)
+%   [sec:minimal] make \texttt{reproduce.sh} self-contained and test it from a clean checkout: it does not yet build the P10 base model (\texttt{build\_library.py}, then \texttt{train.py}), run the rigid-fill \texttt{fit\_trials.py} that \texttt{ru
+%   [tab:min-label] run the minimal pipeline on the other eight participants with an accepted static and compare with Table~\ref{tab:bench-label}
+%   [sec:data] continuous hand-verified HOI grasp windows of 5--10\,s, 2--3 per participant, at least 5 participants
+%   [tab:labelling] per-marker breakdown
+%   [sec:res-personalisation] repeat seeded trainings
+%   [sec:val-ablate] at least 3 seeded trainings per trained row, reported as mean $\pm$ sd
+%   [sec:val-ablate] fill all empty cells
+%   [sec:occlusion] define the occlusion and ghost injection protocol (on the reviewed frames or on real frames with a given number of absent markers) and the fingertip-distance threshold
+%   [sec:occlusion] fill; threshold for ``close'' fingertips
+%   [tab:fingertip] fill; protocol above
+%   [sec:failures] per-marker and per-frame error breakdown on these participants' reviewed HOI frames, and a comparison with the static fit quality of Table~\ref{tab:static-accept}, to say whether calibration quality, the library poses or the trial
+%   [sec:failures] rerun with a corrected P9 static or a static from another trial; inspect the 63 frames
+%   [sec:failures] per-frame versus voted labels on frames 14204--20255, and whether a symmetry-breaking constraint (for example on the forearm) removes it
+%   [sec:failures] effect of a second labelled trial for P17, or of training the filler with synthetic clouds added
+%   [tab:bench-fill] run Vicon Nexus fills on the same cuts and add the synthetic-trained filler for all nine participants
+%   [tab:bench-fill] fill all empty cells
+%   [tab:fill-ablate] values to test
+%   [tab:fit-cohort] weight sweep $w_\text{filled} \in \{0.03, 0.1, 0.3\}$
+%   [tab:fit-cohort] reference configuration
+%   [tab:bench-fit] fill the 0.03, 0.3 and unweighted rows
+%   [sec:grasp] select, verify and annotate the grasp windows; fill Table~\ref{tab:grasp}
+%   [sec:grasp] fill
+%   [tab:grasp] participant
+%   [tab:grasp] participant
+%   [tab:grasp] participant
+%   [sec:val-calib] all three tests
+%   [sec:val-calib] fill; no joint-angle claim is made in this paper until it is
+%   [sec:general] evaluate the 19-marker labeller on the reviewed frames of P1 and P2 and fill Table~\ref{tab:general}
+%   [sec:general] fill
+%   [sec:stats] choose and apply the test, the correction and the effect size; fill all empty cells
+%   [Runtime and manual effort] measure the empty cells: GPU memory, static-fit and movement-fit runtimes, diagnostics, and manual review time per participant
+%   [sec:recommend] discussion of what the ablations show; if there is no difference, reposition as a resource paper
+%   [sec:recommend] minimum quality thresholds
+%   [Conclusion] two to three sentences once results are final
+%   [sec:step-static] review criteria and how many fits needed refits
+%   [tab:static-accept] override reason as recorded by the reviewer
+%   [tab:static-compare] photo-to-mesh agreement of the accepted statics: marker positions, palm widths, web positions and finger lengths, in mm
+%   [Expected reviewer objections] Results; if no difference, retreat to a resource paper.
+% -- STATISTICS (2)
+%   [front] abstract sentence: paired per-participant tests and multiple-comparison correction for these comparisons (Table~\ref{tab:stats})
+%   [sec:data] statistical analysis plan: paired per-participant tests for every comparison made in the abstract and Section~\ref{sec:validation} (Table~\ref{tab:stats}), the test used, the multiple-comparison correction and the effect-size summ
+% -- FIGURES (8)
+%   [sec:method] Fig.~1: workflow overview with inputs, calibration, labelling, gap filling, fit, diagnostics, outputs and provenance
+%   [sec:raw] confirm the scope of the 0.1--15\% range and of the 2--10$\times$ HOI/hands-only ratio (which participants and trials), add the per-trial figure (Fig.~9) and, if it was measured on fewer than 17 participants, restate it here and i
+%   [sec:example] figure
+%   [sec:example] figure; final per-marker distances
+%   [sec:example] figure: Vicon mislabel and SOMA relabel, crossed vs straight finger chains
+%   [sec:example] figure: true, rigid-filled and learned-filled trajectory of one fingertip
+%   [sec:example] figure: viewer
+%   [sec:example] figure
+% -- FRONT MATTER (18)
+%   [front] First author
+%   [front] Co-authors
+%   [front] Affiliation
+%   [sec:data] system and camera count
+%   [sec:data] task description and objects
+%   [sec:data] ethics approval number; consent
+%   [sec:data] recruitment, inclusion criteria and participant characteristics (age, sex, handedness)
+%   [Ethics approval and consent] ethics approval number and consent statement
+%   [Funding] funding sources
+%   [Declaration of competing interest] conflict-of-interest statement
+%   [CRediT authorship contribution statement] CRediT roles per author
+%   [Acknowledgements] acknowledgements
+%   [Front matter and journal requirements] authors, affiliations and corresponding author
+%   [Front matter and journal requirements] highlights (separate file for Journal of Biomechanics)
+%   [Front matter and journal requirements] graphical abstract, if required
+%   [Front matter and journal requirements] ethics approval number, consent, funding, conflict of interest, CRediT statement, acknowledgements (back matter above)
+%   [Front matter and journal requirements] Vicon system and camera count; task description and objects (Section~\ref{sec:data})
+%   [Front matter and journal requirements] conclusion (two to three sentences once results are final)
+% -- LITERATURE (3)
+%   [sec:intro] cite sources for the clinical and ergonomic importance of finger kinematics and for sparse-marker optical capture as the laboratory standard
+%   [sec:intro] literature search confirming that no published learned labeller exists for sparse hand-only passive markers with participant calibration; add any found (e.g.\ \citet{han2018online} for hand markers on a fixed-shape hand) to Sectio
+%   [sec:related] complete the Vicon Nexus bibliography entry (year, version, URL): it prints as a bare key
+% -- DATA RELEASE (6)
+%   [front] repository URL, licence, DOI (Section~\ref{sec:avail})
+%   [tab:angle-synth] licence; marker-layout mapping; task similarity
+%   [sec:general] labelling accuracy on a public dense-marker hand dataset subsampled to 22 markers (dataset, licence, marker mapping), and a second-laboratory recording if available
+%   [sec:recommend] repository URL, licence, DOI
+%   [sec:avail] repository URL, licence and DOI; release decision for P3's excerpt (public, controlled access or none); which labelled, filled, status-code, MANO-parameter, flag and provenance files are released; hand photographs only if consent 
+%   [tab:inputs] release decision for P3's data: public, controlled access or none
+% -- EMPTY TABLE CELLS (177), by table:
+%   tab:occlusion: 28
+%   tab:fingertip: 24
+%   tab:ablate-label: 18
+%   tab:bench-fit: 17
+%   tab:stats: 15
+%   tab:bench-fill: 14
+%   tab:fill-ablate: 12
+%   tab:grasp: 12
+%   tab:bench-cost: 12
+%   tab:weight-sweep: 6
+%   tab:angle-synth: 6
+%   tab:general: 6
+%   Expected reviewer objections: 5
+%   Figures and tables: 2
+
 \end{document}
