@@ -223,6 +223,8 @@ P12 manual files carry an index/middle confusion at PIP and fingertip, and
 
 - Gap filling before the movement fit (rigid, learned on synthetic or real
   frames) and the P16 labeller retrain: [soma_gap_fill.md](soma_gap_fill.md).
+- Minimal labelling + gap filling from one good static, and how it differs from the full pipeline:
+  [../soma_minimal_vs_full.md](../soma_minimal_vs_full.md).
 
 - `infer.label_trial` labels a whole raw trial (per frame, then piece vote);
   `eval_trial.py` and `eval_sample.py` both use it.
