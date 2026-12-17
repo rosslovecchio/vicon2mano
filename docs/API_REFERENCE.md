@@ -382,7 +382,7 @@ Learned marker completion: an MLP trained on synthetic clouds predicts every mar
 - **class `Filler`** â€” (no docstring)
   - `.forward(X: torch.Tensor, vis: torch.Tensor) -> torch.Tensor` â€” X (B, M, 3) mm (anything where not ``vis``), vis (B, M) bool -> every marker (B, M, 3) mm, same frame as X.
 - `frame_sampler(X: np.ndarray, device: str='cpu')` â€” A ``train_filler`` source drawing random frames of real recordings X (N, M, 3) mm, NaN = unobserved.
-- `train_filler(sample, labels: list[str], steps: int=20000, batch: int=1024, lr: float=0.001, log=print) -> Filler` â€” Train a Filler on clouds from ``sample(B) -> (X (B, M, 3) mm, present (B, M) bool)`` in ``labels`` order, hiding each marker with a per-cloud probability up to 0.5.
+- `train_filler(sample, labels: list[str], steps: int=20000, batch: int=1024, lr: float=0.001, log=print, **cfg) -> Filler` â€” Train a Filler on clouds from ``sample(B) -> (X (B, M, 3) mm, present (B, M) bool)`` in ``labels`` order, hiding each marker with a per-cloud probability up to 0.5.
 - `predict(f: Filler, X: np.ndarray, batch: int=8192) -> np.ndarray` â€” Every marker (N, M, 3) mm from the observed ones in X (N, M, 3) mm, NaN = unobserved; NaN rows where fewer than 3 rigid markers are seen.
 - `save(f: Filler, path) -> None` â€” (no docstring)
 - `load(path, device: str='cpu') -> Filler` â€” (no docstring)
@@ -1151,6 +1151,16 @@ Run the SOMA pipeline for many participants: static -> calibrate -> train -> lab
 Score fit_trials.py runs on the markers that were really observed, so runs with different gap fills compare fairly.
 
 
+### `scripts/soma_all/split_hands.py`
+
+Split the Px/Pxh exports into one 22-marker CSV per physical hand, for SOMA.
+
+- `marker_sets(names: list[str]) -> dict[str, list[int]]` â€” {'<subject>:<Left|Right|->': column index per MARKERS name} for every complete set.
+- `segments(h: np.ndarray, jump_mm: float) -> np.ndarray` â€” (T,) segment id per frame of one marker set (-1 not seen); a new segment starts after a gap or where most markers seen in both frames jump > jump_mm.
+- `side_score(net, n_points: int, h: np.ndarray, jump_mm: float, min_points: int, name_side: int, dev: str) -> np.ndarray` â€” (T,) +1 right hand, -1 left, 0 not seen/undecided: per track segment, SOMA confidence on the cloud as is vs mirrored; ``name_side`` where it cannot tell.
+- `split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str)` â€” {'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set.
+- `main()` â€” (no docstring)
+
 ### `scripts/soma_all/static_final_fit.py`
 
 Final static fit: every marker within 5 mm of its attached vertex, the pose natural.
@@ -1216,3 +1226,11 @@ Train the strategySOMA labeller on synthetic clouds only.
 
 Train the learned marker filler (``strategies/soma/fill.py``) on synthetic clouds, real labelled recordings, or both.
 
+
+## Scripts: scripts/soma_paper
+
+### `scripts/soma_paper/label_and_fill.py`
+
+Minimal pipeline: one good static + raw movement trials -> labelled, gap-filled marker CSVs.
+
+- `main()` â€” (no docstring)

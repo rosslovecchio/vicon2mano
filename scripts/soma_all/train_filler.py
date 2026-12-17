@@ -29,6 +29,9 @@ ap.add_argument("--csv", nargs="*", default=[], help="labelled recordings: real 
 ap.add_argument("--mano-dir", default=str(MANO_DIR))
 ap.add_argument("--steps", type=int, default=20000)
 ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--width", type=int, default=512, help="ablation: MLP width")
+ap.add_argument("--depth", type=int, default=4, help="ablation: MLP depth")
+ap.add_argument("--no-align", action="store_true", help="ablation: no rigid alignment before the MLP")
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -49,6 +52,7 @@ if a.csv:
         frames.append(X[:, [names.index(n) for n in labels]])
     srcs.append(fill.frame_sampler(np.concatenate(frames), dev))
 sample = srcs[0] if len(srcs) == 1 else lambda B: tuple(torch.cat(z) for z in zip(*(s(B // 2) for s in srcs)))
-f = fill.train_filler(sample, list(labels), a.steps, log=lambda s: print(s, flush=True))
+f = fill.train_filler(sample, list(labels), a.steps, log=lambda s: print(s, flush=True), width=a.width, depth=a.depth,
+                      align_rigid=not a.no_align)
 fill.save(f, a.out)
 print("saved", a.out)

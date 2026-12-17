@@ -29,9 +29,9 @@ def align(X: torch.Tensor, w: torch.Tensor, T: torch.Tensor):
 
 
 class Filler(nn.Module):
-    def __init__(self, labels: list[str], template: np.ndarray, width: int = 512, depth: int = 4):
+    def __init__(self, labels: list[str], template: np.ndarray, width: int = 512, depth: int = 4, align_rigid: bool = True):
         super().__init__()
-        self.labels = list(labels)
+        self.labels, self.cfg = list(labels), (width, depth, align_rigid)
         self.ridx = [self.labels.index(n) for n in RIGID if n in self.labels]
         self.register_buffer("template", torch.as_tensor(template, dtype=torch.float32))
         M = len(labels)
@@ -45,6 +45,8 @@ class Filler(nn.Module):
         """X (B, M, 3) mm (anything where not ``vis``), vis (B, M) bool -> every marker (B, M, 3) mm, same frame as X."""
         w = vis[:, self.ridx].float()
         R, cx, ct = align(X[:, self.ridx], w, self.template)
+        if not self.cfg[2]:                                              # ablation: the net sees the raw frame
+            R, cx, ct = torch.eye(3, device=X.device).expand(len(X), 3, 3), torch.zeros_like(cx), torch.zeros_like(ct)
         Y = torch.where(vis[..., None], (X - cx) @ R.mT + ct, 0.0)
         out = self.net(torch.cat([Y.flatten(1) / 100, vis.float()], 1)).view_as(X) * 100
         return (out - ct) @ R + cx
@@ -59,7 +61,7 @@ def frame_sampler(X: np.ndarray, device: str = "cpu"):
 
 
 def train_filler(sample, labels: list[str], steps: int = 20000, batch: int = 1024, lr: float = 1e-3,
-                 log=print) -> Filler:
+                 log=print, **cfg) -> Filler:
     """Train a Filler on clouds from ``sample(B) -> (X (B, M, 3) mm, present (B, M) bool)`` in ``labels`` order,
     hiding each marker with a per-cloud probability up to 0.5."""
     X, ok = sample(8192)
@@ -72,7 +74,7 @@ def train_filler(sample, labels: list[str], steps: int = 20000, batch: int = 102
         Y = (X[:, ri] - cx) @ R.mT + ct
         tmpl = (w[..., None] * Y).sum(0) / w.sum(0)[:, None]
         tmpl = tmpl - tmpl.mean(0)
-    f = Filler(labels, tmpl.cpu().numpy()).to(dev)
+    f = Filler(labels, tmpl.cpu().numpy(), **cfg).to(dev)
     opt = torch.optim.AdamW(f.parameters(), lr)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=steps)
     for s in range(1, steps + 1):
@@ -107,11 +109,11 @@ def predict(f: Filler, X: np.ndarray, batch: int = 8192) -> np.ndarray:
 
 
 def save(f: Filler, path) -> None:
-    torch.save(dict(labels=f.labels, template=f.template.cpu(), state=f.state_dict()), path)
+    torch.save(dict(labels=f.labels, template=f.template.cpu(), state=f.state_dict(), cfg=f.cfg), path)
 
 
 def load(path, device: str = "cpu") -> Filler:
     z = torch.load(path, map_location=device)
-    f = Filler(z["labels"], z["template"].cpu().numpy())
+    f = Filler(z["labels"], z["template"].cpu().numpy(), *z.get("cfg", (512, 4, True)))
     f.load_state_dict(z["state"])
     return f.to(device).eval()

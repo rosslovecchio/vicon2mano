@@ -28,9 +28,9 @@ SCALE_MM = 100.0      # inputs are divided by this: a hand spans ~2 units
 
 class SomaLabeler(nn.Module):
     def __init__(self, n_labels: int, d_model: int = 128, n_layers: int = 8, n_heads: int = 4,
-                 d_ff: int = 256, dropout: float = 0.0, sinkhorn_iters: int = 30):
+                 d_ff: int = 256, dropout: float = 0.0, sinkhorn_iters: int = 30, head: str = "sinkhorn"):
         super().__init__()
-        self.M, self.iters = n_labels, sinkhorn_iters
+        self.M, self.iters, self.norm = n_labels, sinkhorn_iters, head   # head 'softmax': ablation without optimal transport
         self.embed = nn.Sequential(nn.Linear(3, d_model), nn.ReLU(), nn.Linear(d_model, d_model))
         layer = nn.TransformerEncoderLayer(d_model, n_heads, d_ff, dropout, batch_first=True,
                                            norm_first=True)
@@ -43,6 +43,10 @@ class SomaLabeler(nn.Module):
         h = self.embed(pts / SCALE_MM)
         h = self.encoder(h, src_key_padding_mask=~valid)
         scores = self.head(h)                                           # (B, N, M)
+        if self.norm == "softmax":                                       # per-point softmax over labels + dustbin, no column constraint
+            B, N, M = scores.shape
+            rows = torch.log_softmax(torch.cat([scores, self.dustbin.expand(B, N, 1)], 2), 2)
+            return torch.cat([rows, torch.full((B, 1, M + 1), -math.log(M + 1), device=rows.device)], 1)
         return log_sinkhorn(scores, self.dustbin, valid, self.iters)
 
 

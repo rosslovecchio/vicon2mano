@@ -17,7 +17,7 @@ from vicon2mano.strategies.soma.realdata import clouds, pieces, vote_pieces
 
 def load_model(path, device: str):
     ck = torch.load(path, map_location=device)
-    net = SomaLabeler(len(ck["labels"]), d_model=ck["d_model"], n_layers=ck["layers"]).to(device)
+    net = SomaLabeler(len(ck["labels"]), d_model=ck["d_model"], n_layers=ck["layers"], head=ck.get("head", "sinkhorn")).to(device)
     net.load_state_dict(ck["state"])
     net.eval()
     return net, list(ck["labels"]), ck["n_points"]

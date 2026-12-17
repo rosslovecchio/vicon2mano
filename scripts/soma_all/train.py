@@ -73,6 +73,10 @@ def main():
     ap.add_argument("--drop-labels", default="",
                     help="markers the target data never has, e.g. Forearm3,Forearm4,Palm3 for P1/P2; "
                          "the model is trained without them and the monitor drops them too")
+    ap.add_argument("--head", choices=["sinkhorn", "softmax"], default="sinkhorn", help="ablation: softmax = no optimal transport")
+    ap.add_argument("--p-mix", type=float, default=None, help="ablation: share of clouds with fingers from different frames (0 = none)")
+    ap.add_argument("--p-subject-shape", type=float, default=None, help="ablation: share of clouds with the subject's own shape (0 = random shape only)")
+    ap.add_argument("--mean-residual", action="store_true", help="ablation: every frame uses the marker's mean offset, not its real per-frame residual")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -82,14 +86,17 @@ def main():
     if drop:
         lib = lib.subset([l for l in lib.labels if l not in drop])
         print(f"reduced marker set: dropped {drop}, {len(lib.labels)} labels")
+    if args.mean_residual:
+        lib.residual = np.broadcast_to(np.nanmean(lib.residual, 0), lib.residual.shape).copy()
+    cfg = SynthConfig(**{k: v for k, v in (("p_mix", args.p_mix), ("p_subject_shape", args.p_subject_shape)) if v is not None})
     mano = MANOFitter(FitConfig(mano_model_path=args.mano_dir, hand_side="right", use_pca=False))._model
-    gen = SynthGenerator(lib, mano, SynthConfig(), device=dev, seed=args.seed)
+    gen = SynthGenerator(lib, mano, cfg, device=dev, seed=args.seed)
     M, N = gen.M, gen.n_points
-    net = SomaLabeler(M, d_model=args.d_model, n_layers=args.layers).to(dev)
+    net = SomaLabeler(M, d_model=args.d_model, n_layers=args.layers, head=args.head).to(dev)
     print(f"{sum(p.numel() for p in net.parameters())/1e6:.2f}M params on {dev}; {M} labels, {N} points max")
 
     # held-out synthetic set (different generator seed)
-    vgen = SynthGenerator(lib, mano, SynthConfig(), device=dev, seed=args.seed + 999)
+    vgen = SynthGenerator(lib, mano, cfg, device=dev, seed=args.seed + 999)
     sv = vgen.sample(4000)
     if args.monitor_session:
         from vicon2mano.core.dataset import find_manual_csv, find_trial_csv
@@ -136,7 +143,7 @@ def main():
                   f"{args.monitor_name} {100*rh:5.2f}% (argmax {100*ra:5.2f}%)  {rec['min']:.1f} min", flush=True)
             Path(args.out).parent.mkdir(parents=True, exist_ok=True)
             torch.save(dict(state=net.state_dict(), labels=lib.labels, n_points=N,
-                            d_model=args.d_model, layers=args.layers, step=step), args.out)
+                            d_model=args.d_model, layers=args.layers, step=step, head=args.head), args.out)
             Path(args.out).with_suffix(".log.json").write_text(json.dumps(log, indent=1))
     print(f"saved {args.out}")
 

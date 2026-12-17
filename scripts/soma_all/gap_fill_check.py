@@ -20,6 +20,7 @@ ap.add_argument("--hz", type=float, default=200.0)
 ap.add_argument("--lengths", default="10,50,200,1000", help="artificial gap lengths, frames")
 ap.add_argument("--filler", default=None, help="passed to gap_fill.py")
 ap.add_argument("--max-gap", default=None, help="passed to gap_fill.py")
+ap.add_argument("--spline", default=None, help="passed to gap_fill.py")
 args = ap.parse_args()
 src, hz = Path(args.filled), args.hz
 tmp = Path(tempfile.mkdtemp())
@@ -46,7 +47,7 @@ out = [lines[0]] + [",".join(lines[1 + t].split(",")[:2] + ["" if not np.isfinit
                     for t in range(len(Y))]
 (tmp / "in.csv").write_text("\n".join(out) + "\n")
 subprocess.run([sys.executable, "-W", "ignore", str(Path(__file__).with_name("gap_fill.py")), "--csv", str(tmp / "in.csv"),
-                "--out", str(tmp / "out.csv")] + [x for k in ("filler", "max_gap") if getattr(args, k)
+                "--out", str(tmp / "out.csv")] + [x for k in ("filler", "max_gap", "spline") if getattr(args, k)
                                                   for x in (f"--{k.replace('_', '-')}", str(getattr(args, k)))],
                check=True, capture_output=True)
 F = load_csv(str(tmp / "out.csv"))[0]
