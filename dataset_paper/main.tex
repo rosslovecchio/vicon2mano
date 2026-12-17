@@ -1,0 +1,410 @@
+%% Data Descriptor for Scientific Data (Nature Portfolio).
+%% Springer Nature LaTeX template: sn-jnl.cls and sn-nature.bst, v3.1 (December 2024), copied unmodified.
+%% Build: latexmk -pdf main.tex   (see README.md; every \todo is listed there)
+
+\documentclass[pdflatex,sn-nature]{sn-jnl}% Nature Portfolio reference style (sn-nature.bst)
+
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{booktabs}%
+
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO: #1]}}}% a missing fact; none is guessed. Listed in README.md.
+
+%% A figure: \includegraphics of figures/<name>.pdf (or .png) when the file exists, otherwise a placeholder box.
+\newcommand{\figfile}[2]{%
+  \IfFileExists{figures/#1.pdf}{\includegraphics[width=\textwidth]{figures/#1}}{%
+  \IfFileExists{figures/#1.png}{\includegraphics[width=\textwidth]{figures/#1}}{%
+  \fbox{\parbox[c][5.5cm][c]{0.9\textwidth}{\centering\color{red}\textbf{Placeholder figure:} \texttt{\detokenize{figures/#1.pdf}}\\[2pt]\small #2}}}}}
+
+\raggedbottom
+\unnumbered% Scientific Data uses unnumbered headings
+
+\begin{document}
+
+\title[Hand motion, EMG and video dataset]{Synchronised hand motion capture, high-density forearm electromyography and video of gestures and object use}
+
+\author*[1]{\fnm{\todo{authors}} \sur{}}\email{\todo{corresponding email}}
+\affil*[1]{\orgname{\todo{affiliations}}}
+
+\abstract{We describe a multimodal dataset of hand movement recorded in 17 participants, who performed gestures with the empty hand and tasks that involve handling objects. The motion-capture recordings (67 trials of 160 to 329 s, 4.3 h in total) contain 22 optical markers on the hand and forearm at 200 Hz. They are accompanied by high-density surface electromyography of the forearm, from four grids of 96 electrodes sampled at 2,000 Hz, and by colour and depth video from two cameras, one head-mounted and one fixed. Video and electromyography are placed on the motion-capture clock with a recorded trigger where one exists, and otherwise by correlating image motion with marker motion or by matching a shared synchronisation line. Derived data are marker labels from a learned labelling method, gap-filled marker trajectories, and fits of a parametric hand model with per-frame quality flags. Raw and derived data are kept side by side, with a status for every trial and data type.}
+
+\maketitle
+
+\section{Background \& Summary}
+
+Hand movement is difficult to measure completely. Optical motion capture records the positions of reflective markers with high temporal and spatial resolution, but on the hand the markers are small, close together and often hidden, and the system must decide which recorded point belongs to which marker. This labelling step is error-prone for the hand, and learned models have been proposed to solve it.\cite{ghorbani2021soma,han2018hand} Surface electromyography records the muscle activity that drives the movement, and grids of electrodes record it at many sites at once. Video shows what the hand is doing and which object it touches. Using these views together requires that they share a time base.
+
+Public datasets exist that pair surface electromyography with hand kinematics from data gloves,\cite{atzori2014ninapro} that record high-density electromyography during hand tasks,\cite{jiang2021hyser} and that record whole-body grasping of objects with optical motion capture.\cite{taheri2020grab} A parametric hand model, MANO,\cite{romero2017mano} describes hand pose and shape with a small number of parameters.
+
+Here we describe a dataset in which hand motion capture, forearm high-density electromyography and two video streams were recorded together while participants performed gestures with the empty hand (``hands only'') and tasks that involve handling objects (hand--object interaction, ``HOI''). It contains 17 participants (P1 to P17) and 68 recordings, 67 of them with motion capture (Table 1). Each recording is stored with its raw data, and the data derived from it are stored next to them:
+
+\begin{itemize}
+\item the marker labels as exported by the motion-capture system;
+\item marker labels from SOMA,\cite{ghorbani2021soma} a learned labelling method that we adapted to the hand;
+\item marker trajectories in which gaps are filled by a spline, a rigid-body rule or a learned model, with a flag for every filled value;
+\item fits of the MANO hand model to the markers, with per-frame quality flags;
+\item the clock offsets that place the video and the electromyography on the motion-capture clock, and how each was obtained.
+\end{itemize}
+
+The derived data do not exist for every trial; a status for every trial and data type is recorded in a manifest (Table 3). The data can be used, for example, to relate muscle activity to finger kinematics, to develop and test marker labelling and hand pose estimation methods, or to relate egocentric video to measured hand motion.
+
+\todo{prior publications that used these data, in whole or in part, to be cited and summarised here}
+
+\begin{table}[htbp]
+\caption{Recorded streams and derived data. The rates given for video are the configured rates; the rates actually kept are in the text.}\label{tab1}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.32\textwidth}p{0.15\textwidth}p{0.23\textwidth}@{}}
+\toprule
+Stream & Device & Sampling & Content\\
+\midrule
+Markers & Vicon optical system; 22 reflective markers on hand and forearm & 200 Hz & 3-D positions in mm; labels as exported; analogue Sync channel at 1,000 Hz\\
+Electromyography & Novecento+ (OT Bioelettronica); 4 grids of 96 electrodes, 16 $\times$ 6, 8 mm spacing & 2,000 Hz & monopolar, raw integer counts; 16 auxiliary channels; sample counters\\
+Video, cam1 & RealSense D435, head-mounted & 848 $\times$ 480, 60 fps set & colour and depth\\
+Video, cam2 & RealSense D405, fixed & 848 $\times$ 480, 60 fps set & colour and depth\\
+Derived & SOMA labels; gap-filled markers; MANO fits; flags; clock offsets & 200 Hz or 20 Hz & see Data Records\\
+\botrule
+\end{tabular}
+\end{table}
+
+\section{Methods}
+
+\subsection{Participants and ethics statement}
+
+Seventeen participants were recorded on eight days between 11 and 25 June 2025 (P1 and P2 on 11 June, P3 on 13 June, P4 to P6 on 16 June, P7 and P8 on 17 June, P9 to P11 on 18 June, P12 and P13 on 23 June, P14 and P15 on 24 June, P16 and P17 on 25 June). \todo{participant characteristics: age, sex, handedness, health status, inclusion and exclusion criteria, recruitment}
+
+\todo{ethics approval number, committee, consent statement, including consent to share the data}
+
+\todo{Human Data Checklist of the journal and the sharing model (open or controlled access); whether faces or other identifying features are visible in the video}
+
+\subsection{Tasks}
+
+Each participant performed up to two trials. In each trial a hands-only block and a hand--object interaction block were recorded as separate recordings, so that a participant has up to four recordings (Trial 1 hands only, Trial 1 HOI, Trial 2 hands only, Trial 2 HOI). P1 has only Trial 1. Two further recordings are not part of this scheme: a hands-only recording of P10 without motion capture, and a hands-only re-recording for P17 because the electromyography of the first recording was unusable.
+
+In the hands-only blocks participants performed five groups of gestures, each repeated five times at about 1 Hz with a 1 s rest in between: opening and closing the hand (full hand and distal phalanges only), the range of motion of each finger (flexion and extension, abduction and adduction), counting up and down, pinching the thumb against each finger and against all fingers, and wiggling the fingers with the wrist in six positions. In the HOI blocks they handled a bottle (grasp and release, mimic pouring), a mug (pick up and release), a surgical instrument (open and close, in three hand orientations, and a rotating movement) and a pencil (writing the digits 0 to 9). The order of the groups and of the objects was randomised between participants and trials, and participants kept the elbow on the table and were asked to move naturally. \todo{confirm the task list against the protocol document: it is taken from the laboratory notes, which list it for P3 to P17 only}
+
+\subsection{Acquisition}
+
+\textbf{Motion capture.} Markers were taped to the skin of one hand and forearm: four on the forearm (Forearm1 to Forearm4), three on the hand itself (Palm1 to Palm3) and three on each of the five digits (Thumb1 to Thumb3, and likewise for Index, Middle, Ring and Pinky), 22 in total. Trajectories were recorded at 200 Hz, and an analogue input (Sync) at 1,000 Hz. All hand-model fits use the right-hand model. \todo{confirm the instrumented hand of every participant} The session file of P16 lists 30 cameras (16 Vantage 8, 12 Vero v2.2 and two Vue video cameras). \todo{camera configuration in every session, system software and version, calibration, capture volume} P1 and P2 differ from the others: Forearm3, Forearm4 and Palm3 were never present in their recordings, and the remaining markers were placed differently (for example, Forearm1--Forearm2 is 52--56 mm in P1 and P2 and 25 to 30 mm in P10 and P12). For each participant one recording with the hand at rest (a static) was made where available, and is used to calibrate the labelling and the hand model (see below).
+
+\textbf{Video.} Two Intel RealSense cameras recorded colour and depth at 848 $\times$ 480 pixels with the frame rate set to 60 fps: a D435 (cam1, mounted on the head of the participant) and a D405 (cam2, on a tripod). Each camera wrote a ROS bag with the RealSense software, together with a log of the trigger pulse sent when recording started. The sensors ran at 60 fps (the sensor frame counter advanced at 59.5 and 59.9 frames per second), but the recorder kept only a fraction of the frames, at irregular intervals: over the 67 recordings with motion capture the median rate of the frames kept was 12.6 fps for cam1 (range 9.6 to 21.8 fps) and 8.3 fps for cam2 (range 6.6 to 9.7 fps). Every kept frame carries a timestamp from the global time domain of the recording computer (milliseconds since the epoch, UTC) and the sensor frame counter, and it is these timestamps, not a frame rate, that define the time of a frame. \todo{camera mounting in every session}
+
+\textbf{Electromyography.} Muscle activity of the forearm was recorded with a Novecento+ amplifier (OT Bioelettronica) and four electrode grids of 96 channels (HD08MM1606, 16 rows $\times$ 6 columns, 8 mm between electrodes), monopolar, with a 1 Hz hardware high-pass filter. Signals were sampled at 2,000 Hz and stored in the manufacturer's \texttt{.otb4} container, which holds for each grid 96 electrode channels, four quaternion channels, a buffer channel and a sample counter, and 16 auxiliary channels. Electrode samples are integers; one count corresponds to 0.286 \textmu V, and the recorded values never leave the 16-bit range ($\pm$32,767 counts, $\pm$9.4 mV). \todo{placement of the four grids on the forearm and the muscles they cover}
+
+\todo{the source of the trigger pulse, and how the Vicon analogue input, the electromyography auxiliary input and the RealSense recorder were connected}
+
+\begin{figure}[htbp]
+\centering
+\figfile{fig1_setup}{Setup: participant, cameras, Vicon cameras, marker positions, EMG grids, trigger path}
+\caption{\textbf{Experimental setup.} \todo{figure to be made} Should show the participant at the table with the head-mounted camera (cam1), the tripod camera (cam2), the Vicon cameras, the position of the 22 markers on the hand and forearm (named), the four electromyography grids on the forearm, and the path of the synchronisation signal to the Vicon analogue input, the electromyography auxiliary input and the RealSense recorder.}\label{fig1}
+\end{figure}
+
+\subsection{Synchronisation of the video with the motion capture}
+
+The time of a video frame on the motion-capture clock is
+\begin{equation}
+t_{\mathrm{Vicon}} = \frac{t_{\mathrm{RS}} - t_{\mathrm{start}}}{1000} + \delta, \label{eq1}
+\end{equation}
+where $t_{\mathrm{RS}}$ is the timestamp of the frame in milliseconds, $t_{\mathrm{start}}$ is the start of the Vicon capture in the same clock, and $\delta$ is the offset in seconds between the two computers. The start of the capture is stored in the Vicon session file in local time; in every trial in which the trigger pulse was recorded it was one hour ahead of UTC, and this is applied to all trials. The Vicon frame is $\lfloor 200\,t_{\mathrm{Vicon}}\rfloor + 1$. The offset $\delta$ is not constant: it differed by up to 1.1 s between sessions, by about 0.45 s between two sessions on the same day, and drifted by 0.15 s within one session, so it is measured for every trial separately, by one of two methods.
+
+\textbf{Trigger pulse.} When it starts recording, the RealSense recorder sends a pulse of 1 s. The time at which it was sent is the first row marked as sent in the trigger log, in the clock of the RealSense computer. The Vicon system records the pulse on its analogue Sync input as a single plateau of 1.000 s at +1.25 V, found as a single plateau of 1 s $\pm$ 5\%. The offset is the onset of the plateau minus the time of the trigger on the Vicon clock. The pulse was recorded in 18 of the 67 trials with motion capture. In the others the Sync input shows only clipped bursts of mains interference with a period of 20 ms.
+
+\textbf{Motion cross-correlation.} Where there is no pulse, the offset was found by comparing the speed of the hand with the motion in the video. The speed is the median speed of all hand markers (all but Forearm1 to Forearm4). The image motion is, for every recorded frame, the mean absolute change of the grey level since the previous recorded frame, per second, computed on blocks of 8 $\times$ 8 pixels. The lag that maximises the Pearson correlation between the logarithms of the two signals is searched within $\pm$3 s in steps of 5 ms, for each camera separately, and the lag of the camera with the higher correlation is used. A constant of 16 ms is added, because this method read early against the pulse (see Technical Validation). The lags of both cameras and their correlations are stored.
+
+\textbf{Manual checks.} Decisions made by eye, either an offset or the confirmation of the automatic one, are kept in a file that is read whenever the synchronisation is rebuilt, with who made them and when. \todo{no manual check has been recorded yet: the file is empty; state here the checks made before submission}
+
+\subsection{Synchronisation of the electromyography with the motion capture}
+
+The electromyography has its own clock, which starts at zero. The Vicon analogue Sync input and the electromyography auxiliary input 1 record the same synchronisation line, but the pattern differs between trials: a single plateau of about 1 s, a single pulse followed by two bursts of about 50 Hz, or a train of pulses of about 0.2 s every 7 s. The offset is therefore found by matching whole patterns, not a particular pulse. Both channels are reduced to a mask at 1 kHz of the samples that are away from their baseline (more than 8,000 counts for the auxiliary input, more than 0.1 V for the Vicon input). A mask that is already high when recording starts has an unknown onset, so only its last 200 ms is kept and its falling edge is matched. The two masks are cross-correlated, and the lag with the largest overlap is the offset, $t_{\mathrm{EMG}} = t_{\mathrm{Vicon}} + \delta_{\mathrm{EMG}}$. The overlap (intersection over union) at that lag is stored with an ambiguity score, the height of the second most prominent peak of the overlap relative to the highest, so that 0 means a unique match.
+
+When the Vicon export has no Sync channel (some exports contain only the trajectories), the 1 s pulse seen on the auxiliary input is matched to the trigger of the RealSense recorder, carried to the Vicon clock by the video synchronisation. The offset can also be set by hand and recorded in the file of manual decisions.
+
+\subsection{Marker labelling}
+
+\textbf{Labels from the motion-capture system.} The raw export contains the labels assigned by the Vicon system. \todo{the labelling and processing pipeline applied in the Vicon software before export, and who did it} A sample of 500 frames across 64 trials of the 17 participants, chosen at random and by indicators of poor labelling (the largest geometric anomaly, poor marker availability, disagreement between geometry and availability, and static or calibration frames), was reviewed and corrected by hand in the Vicon software. Only the reviewed frames of the corrected exports are reliable: elsewhere they contain the original labels or worse.
+
+\textbf{SOMA.} SOMA\cite{ghorbani2021soma} labels the points of an unordered marker cloud with a self-attention network followed by an optimal-transport assignment that has slots for points without a label (ghost points) and for missing markers, and it is trained only on synthetic clouds. We adapted it to the hand with 22 labels (eight transformer layers, 1.08 million parameters). Synthetic clouds are generated from a library built from a labelled trial and its hand-model fit: every marker is attached to a point of the MANO surface, and the real offsets of the marker from that point, the poses, noise, occlusions (up to four markers absent), ghost points (up to two) and random rotations are re-applied. For each participant the library is calibrated on the static: shape and the mean offset of each marker are fitted, a marker that stays more than 15 mm from the model is excluded, and a labeller is trained on the synthetic clouds of that participant. For P1 and P2 a model with the 19 markers that are present is used. Where a participant has no usable static, the stillest and flattest 200 frames of Trial 1 hands only stand in. Nine participants (P3, P4, P6, P11, P12, P14, P15, P16, P17) have a ``final'' static, a static fit in which every marker lies within about 5 mm of its attached vertex and the pose is natural; the others were calibrated on an earlier static or on a window. Every frame is labelled alone, and the labels are then voted over each trajectory piece, that is, the run of one raw trajectory between gaps and jumps larger than 5 mm. Points that receive no label are kept as unlabelled.
+
+\textbf{Gap filling.} Positions that jump by more than 8 mm between frames are treated as label switches and dropped. Gaps of up to 10 frames are filled with a cubic spline. Longer gaps are filled by one of two methods, and the method used is stored for every value (0 observed, 1 spline, 2 rigid, 3 a jump left empty, 4 learned). The rigid method takes the three markers whose distance to the missing marker is steadiest around the gap, and blends the position of the marker in their frame from both edges of the gap; it fills gaps of up to 2,000 frames. The learned method is a four-layer network of 512 units that predicts a marker from the markers visible in the same frame after alignment to a template on the near-rigid markers (Palm1 to Palm3, Index1, Middle1, Ring1, Pinky1), and it is trained on the participant's own labelled recordings by hiding visible markers at random. Its prediction is shifted to meet the observed positions at both edges of the gap and returns no value in frames with fewer than three near-rigid markers visible. The learned fill was run for the nine participants with a final static.
+
+\subsection{Hand model fits and quality flags}
+
+The MANO hand model\cite{romero2017mano} is fitted so that every marker lies on the surface of the mesh, not at a joint centre: a static fit chooses, for each marker, a vertex of the mesh, with the marker 3 mm out along the normal of that vertex, together with the shape and scale of the participant, with joints kept within anatomical limits and markers kept outside the skin. The shape, scale and attachments are then held fixed, and the pose of every frame is fitted in chunks of consecutive frames, starting from the static pose moved onto the palm markers, with the same limits and a smoothness term between frames. Filled values count with a weight of 0.1. Two sets of fits exist: fits of every frame (200 Hz) on the SOMA labels without gap filling, for 50 trials, and fits of every tenth frame (20 Hz) on the learned-fill trajectories, for the 34 trials of the nine participants with a final static. Every fit stores its parameters and the distance of each marker to its attached vertex.
+
+Frames are flagged in two ways. For the fits of the learned-fill trajectories a frame is flagged when a joint is beyond the natural limits by more than 2$^\circ$ (finger twist limited to 5$^\circ$, abduction of the distal joints to 2$^\circ$), when a joint angle changes by more than 30$^\circ$ between fitted frames, or when the hand turns by more than 45$^\circ$ between fitted frames. For the fits of the SOMA labels a frame is graded from three signals: the labeller's own doubt (low confidence, disagreement between the label of the frame and the vote over its piece, or no label), a marker that the fitted hand cannot reach (its distance to the attached vertex far above the median of that marker in the trial), and an implausible angle or jump. The grade is 0 for no signal, 1 for one signal, and 2 for two or more signals or when fewer than a set number of the fitted markers are observed. The thresholds are starting points and have not been calibrated on reviewed frames.
+
+\subsection{Quality of the electromyography}
+
+Each channel of each recording is assessed after subtracting the median over the grid (common average reference) and band-pass filtering at 20 to 450 Hz. The metrics are the share of samples at the rail, the time with a flat signal, the noise floor (5th percentile of the root mean square in 0.5 s windows), the signal level (99th percentile), their ratio, the share of power at harmonics of 50 Hz, the share of power below 20 Hz, and the mean of the three highest correlations with other channels of the grid. A channel is flagged as dead (flat throughout), clipping (more than 0.1\% at the rail), dropout (flat for more than 1 s), noisy (noise above three times the grid median, with an absolute floor), mains (mains share above twice the grid median, with an absolute floor), motion (low-frequency power above the 20 to 450 Hz power) or isolated (correlation below 0.5). The thresholds were set by eye on one recording. The reader of the container reproduces the manufacturer's exported arrays to $5\times10^{-17}$~mV. The raw counts are kept; no filtering is applied to the stored signals. \todo{electromyography cleaning (comb filter at 50 Hz, channel masks, exclusion of faulty grids) is planned and not done; describe it here when it is}
+
+\subsection{Camera calibration and depth}
+
+Depth is recorded in the bags together with the colour, with the intrinsic parameters and the depth-to-colour transform of each device. A calibration of each camera to the motion-capture frame has been implemented: landmarks of a hand detector\cite{zhang2020mediapipe} are paired with the joints of the fitted hand model, a pose is solved for each frame of the head-mounted camera and once for the fixed one, and the pose is refined on the marker dots in the image. Depth aligned to colour is exported as 16-bit millimetres in a lossless codec. \todo{the calibration and the depth export have been run on one trial only (P16 Trial 2 HOI); run on every trial with a hand-model fit, and state which trials have them}
+
+\section{Data Records}
+
+\todo{repository and DOI}
+
+\todo{licence; open or controlled access}
+
+\todo{the layout below is the draft design: no exporter exists yet, so confirm all names and structure once the files are built}
+
+\textbf{Organisation.} There is one HDF5 file per recording, with every stream on the motion-capture clock (Table 2). Colour video is stored as MP4 files and depth as lossless 16-bit files next to the HDF5 file, referenced by path and by the time of every frame. A manifest lists every recording and, for each data type, a status and the reason for it (Table 3). All raw acquisition files on the acquisition drive, including the statics, amount to about 0.64 TB (527 GB of RealSense bags, 113 GB of Novecento+ files and 2.3 GB of Vicon files). \todo{size of the released package}
+
+\begin{table}[htbp]
+\caption{Draft layout of the file of one recording.}\label{tab2}
+\begin{tabular}{@{}p{2.6cm}p{9.6cm}@{}}
+\toprule
+Group & Content\\
+\midrule
+\texttt{/meta} & participant, trial, condition, capture rate, provenance (code version, software versions)\\
+\texttt{/sync} & for each stream, the offset in s, the method, the accuracy, who checked it and when\\
+\texttt{/markers} & positions (frames $\times$ 22 $\times$ 3, mm), labels, quality flags (frames $\times$ markers); the raw positions with the labels of the motion-capture system are kept\\
+\texttt{/mano} & global orientation, hand pose, translation, shape, scale; per-frame residual; 21 joint positions\\
+\texttt{/emg/grid1..4} & raw integer counts (96 $\times$ samples), cleaned signal in \textmu V, channel mask, 16 $\times$ 6 layout, start time on the motion-capture clock\\
+\texttt{/video/cam1,2} & time on the motion-capture clock of every frame, frame number, intrinsic parameters, camera-to-Vicon pose (4 $\times$ 4), file references\\
+\botrule
+\end{tabular}
+\end{table}
+
+\textbf{Per-frame tables of the video.} For each camera a table has one row per recorded frame, with the sensor frame number (\texttt{frame\_number}), the timestamp of the recording computer in milliseconds (\texttt{timestamp\_ms}), the presentation time in the MP4 file in milliseconds (\texttt{pts\_ms}), the image motion used for synchronisation (\texttt{motion}), the time on the motion-capture clock in seconds (\texttt{vicon\_t\_s}) and the 1-based frame of the motion-capture export (\texttt{vicon\_frame}). The MP4 files have a variable frame rate: the presentation time of each frame is its true time. A record of the synchronisation (\texttt{sync.json}) holds the start of the Vicon capture, its rate, the offset, the method (trigger pulse, motion cross-correlation or manual), the onset of the pulse and the time of the trigger where they exist, and the lag and correlation of each camera.
+
+\textbf{Markers.} Positions are in millimetres in the coordinate system of the Vicon capture, with missing values stored as not-a-number. Labels are the 22 marker names; a point without a label is stored as unlabelled. For gap-filled trajectories the source of every value is stored (0 observed, 1 spline, 2 rigid, 3 a jump left empty, 4 learned).
+
+\textbf{Quality flags.} Fits of the learned-fill trajectories carry for each fitted frame the reasons for which it was flagged (a joint beyond its natural limits with the joint and the excess in degrees, a joint angle changing too fast, or a fast turn of the hand) and a status for every marker (observed, gap-filled, missing, or on a finger of a flagged frame). Fits of the SOMA labels carry the three signals and the grade 0, 1 or 2 described in Methods.
+
+\textbf{Electromyography.} Grid $g$ is the $g$-th set of 96 electrode channels. The container numbers them 1 to 96, 103 to 198, 205 to 300 and 307 to 402, because each probe has six further channels (four quaternion, a buffer and a sample counter). Channel $k$ (counting from 0) of a grid lies at row $k \bmod 16$ and column $\lfloor k/16\rfloor$ of the 16 $\times$ 6 layout. This layout was inferred from the data, because the container does not store it: neighbouring electrodes share signal, and of the layouts tried only this one gave high correlation between grid neighbours (mean correlation of 0.51 to 0.68 over the four grids of one recording, against 0.16 to 0.36 for the others). The data do not show which end of the grid is towards the elbow.
+
+\textbf{Status of the recordings.} Table 3 gives the number of recordings of each status for each data type. Gap-filled trajectories exist for 34 of the recordings, those of nine participants. \todo{the manifest describes its marker row as ``SOMA relabel + gap fill'' for 52 recordings, but gap filling exists for 34; make the manifest separate the two and update Table 3} A status is \emph{usable} (done and, where applicable, not flagged), \emph{check} (done but flagged for a check by eye), \emph{draft} (done, not reviewed), \emph{todo}, or \emph{excluded} (impossible, with the reason).
+
+\begin{table}[htbp]
+\caption{Number of the 68 recordings with each status, for each data type.}\label{tab3}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Data type & usable & check & draft & todo & excluded\\
+\midrule
+Video synchronisation & 61 & 6 & -- & -- & 1\\
+Electromyography synchronisation & 53 & 5 & -- & 8 & 2\\
+Electromyography cleaning & -- & -- & 66 & -- & 2\\
+Marker labels (SOMA) & -- & -- & 52 & 16 & --\\
+Hand-model fit (SOMA labels) & -- & -- & 50 & 18 & --\\
+Depth export & -- & -- & -- & 68 & --\\
+Camera calibration & -- & -- & -- & 68 & --\\
+\botrule
+\end{tabular}
+\end{table}
+
+\textbf{Names.} Recordings are named by participant, trial and condition, for example P16/Trial2\_HOI. The names of the Vicon files do not always follow this scheme (for P12 the files named Static\_trial01 to Static\_trial04 are the four movement recordings, and the static is Static\_trial); a table maps each recording to its Vicon file. \todo{final file names in the repository}
+
+\section{Technical Validation}
+
+\subsection{Synchronisation of the video}
+
+The offset obtained from the trigger pulse is an independent reference for the cross-correlation estimate in the 18 trials in which the pulse was recorded (P9: 3 trials, P10: 4, P11: 4, P13: 4, P14, P16 and P17: 1 each). For each of them the lag of each camera was compared with the pulse offset, giving 36 lags (Table 4, Fig. 2a). Thirty-five lags were between $-49$ and $+13$ ms from the pulse, with a median of $-16$ ms and a standard deviation of 15 ms; 89\% were within $\pm$30 ms. One lag, of cam1 in P13 Trial 1 hands only, locked onto a peak 3.0 s away; choosing the camera with the higher correlation avoids this error there, and in both P12 trials in which the cameras disagree by 2 to 3 s. Because the estimate read early, 16 ms is added to the lag. This constant was derived from the same 18 trials, so the corrected figures are not an independent test: after the correction 94\% of the 35 lags are within $\pm$30 ms and the largest error is 33 ms.
+
+\begin{table}[htbp]
+\caption{Accuracy of the cross-correlation estimate against the trigger pulse (18 trials, 36 camera lags).}\label{tab4}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Quantity & Value\\
+\midrule
+Trials with the pulse recorded / by cross-correlation only & 18 / 49\\
+Lags within $-49$ to $+13$ ms of the pulse & 35 of 36\\
+Median error of those lags (standard deviation) & $-16$ ms (15 ms)\\
+Within $\pm$30 ms, without / with the 16 ms correction & 89\% / 94\%\\
+Largest error after the correction & 33 ms\\
+Lag far from the pulse (3.0 s) & 1 of 36\\
+\botrule
+\end{tabular}
+\end{table}
+
+The offsets of the trials without a pulse are consistent within participants. They agree to within about 50 ms among the trials of one participant, except P9, whose offset drifted from $+0.797$ to $+1.066$ s, and they range from $-0.044$ to $+1.131$ s over all trials (Fig. 2b). Six trials in which the cameras disagree by more than 50 ms are flagged (Usage Notes). The time of a single event in the video cannot be resolved better than the interval between recorded frames (about 80 ms for cam1 at its median rate and 120 ms for cam2), although the offset itself is estimated from many frames. \todo{validation by eye at sharp events (the end of a reach, contact with an object), on the trials flagged and on a sample of the others; report the result here}
+
+The timestamps within a recording are strictly increasing after frames repeated by the playback of the bag are removed, which reproduces the number of messages of the bag exactly.
+
+\begin{figure}[htbp]
+\centering
+\figfile{fig2_sync}{Sync accuracy: histogram of lag minus pulse offset (a), offset of every trial by participant (b)}
+\caption{\textbf{Accuracy of the video synchronisation.} \todo{figure to be made} \textbf{a}, Histogram of the difference between the cross-correlation lag and the pulse offset for each camera of the 18 trials with a recorded pulse (36 lags), with the 16 ms correction marked. \textbf{b}, The offset of every trial, grouped by participant and ordered by recording time, with the trials synchronised by the pulse marked.}\label{fig2}
+\end{figure}
+
+\subsection{Synchronisation of the electromyography}
+
+For 56 of the 67 recordings with motion capture the offset was obtained by matching the Sync pattern of the Vicon system with the auxiliary input of the electromyography, and for two (P9 Trial 1 and P12 Trial 1, hands only) by the trigger of the RealSense recorder; nine have no estimate. The two channels record the same line: where both have events their total time above baseline agrees to a few milliseconds (for P10 Trial 1 HOI, 1,272 ms on both). The median overlap at the best lag was 0.999 and the lowest 0.933 (P15 Trial 1 hands only, which has long bursts at 50 Hz); the ambiguity was at most 0.67, and above 0.6 in two trials (P16 Trial 2 HOI and P5 Trial 2 HOI). For P16 Trial 2 HOI the offset of 3.932 s was confirmed independently by the RealSense pulse. In P9, P10 and P13 the first pulse of the auxiliary input minus the RealSense trigger gives the same offset as the pattern. Five trials are flagged for a check (Usage Notes). The sample counters of the electromyography show 0 to 15 repeated samples and 0 to 14 skipped samples per grid and trial, except in the trials with a failed probe; this is well below 1 ms in time.
+
+\subsection{Quality of the electromyography}
+
+The 67 recordings contain 268 grids and 25,728 channels (Table 5). The median noise floor after the common average reference was 7.5 \textmu V, the median ratio of signal to noise 22.1 dB and the median share of power at mains harmonics 0.063. A median of 30 of the 384 channels of a recording (7.8\%) was flagged, and a mean of 53 (13.9\%), because a few recordings are much worse. The most frequent reason was mains interference (2,236 channels), followed by noise (1,320), isolation (823), motion (467), dead channels (78), clipping (45) and dropouts (32); a channel can have several. Channels 8 and 89 are the dead channels most often on the grids, which points to the connector, not to the skin.
+
+Eighteen of the 268 grids have at least 48 of their 96 channels flagged. These are: grid 4 in all four recordings of P9, and grid 3 as well in both of its HOI recordings, and grid 4 of P11 Trial 1 HOI, where the sample counter of the probe is broken, the signal has isolated spikes to the rail and all channels are uncorrelated (a link failure of the probe); P17 Trial 2 hands only, where all grids have a noise floor of 250 \textmu V and 98\% of the power at mains harmonics, and which was recorded again; P17 Trial 1 HOI and Trial 2 HOI, with a high mains share (0.66 to 0.94) at a low noise floor, probably recoverable with a comb filter at 50 Hz; and P16 Trial 1 hands only, grids 1 and 3, with a noise floor of 24 to 44 \textmu V and a mains share of about 0.53.
+
+\begin{table}[htbp]
+\caption{Quality of the electromyography over the 67 recordings.}\label{tab5}
+\begin{tabular}{@{}lc@{}}
+\toprule
+Quantity & Value\\
+\midrule
+Recordings / grids / channels & 67 / 268 / 25,728\\
+Median noise floor after common average reference & 7.5 \textmu V\\
+Median signal-to-noise ratio & 22.1 dB\\
+Median share of power at mains harmonics & 0.063\\
+Flagged channels per recording, median (mean) of 384 & 30 (53)\\
+Grids with at least 48 of 96 channels flagged & 18 of 268\\
+Flags (channels): mains / noisy / isolated / motion & 2,236 / 1,320 / 823 / 467\\
+Flags (channels): dead / clipping / dropout & 78 / 45 / 32\\
+\botrule
+\end{tabular}
+\end{table}
+
+\subsection{Marker labelling}
+
+Labelling was scored on the hand-reviewed frames (Methods): 411 frames and 8,031 points of the 17 participants that could be scored, with the true label of a point defined as the label whose corrected position coincides with it (within 1 mm) and with ghost points (374) left aside. The labellers used were the one of each participant, calibrated as described above. Table 6 gives the result for the 14 participants whose recordings have SOMA labels in the dataset (377 frames, 7,395 points). Over these frames the share of points labelled correctly was 79.3\% for the labels of the Vicon system and 88.7\% for SOMA. The two differ by condition: 70.5\% against 91.9\% in the HOI frames (233 frames), and 92.9\% against 83.8\% in the hands-only frames (144 frames), where the Vicon labels are the more accurate. SOMA was more accurate than the Vicon labels for 11 of the 14 participants. It was less accurate for P14 and P15 (by 0.5 and 1.3 points) and for P16 (78.7\% against 87.7\%). The lowest SOMA scores were those of P16 and P9 (79.3\%). Of the 374 ghost points, 64.2\% were left unlabelled by SOMA. On the whole of one recording of one participant, P10 Trial 2 hands only, which has a complete verified relabelling by hand (874,091 points), the Vicon labels were correct for 97.72\% of points and SOMA with the vote over pieces for 99.89\%.
+
+These figures carry limits. The truth is known only at the reviewed frames; the scoring used the labeller of each participant, not the labels exported in the dataset, so \todo{re-run the scoring on the exported labels once the labelled set is frozen}; and the library of the base model was built from P10 Trial 2, so the results for P10 are not held out. P1, P2 and P5 were scored (83.9\%, 98.9\% and 96.8\% for SOMA) but have no labelled recordings in the dataset yet.
+
+\begin{table}[htbp]
+\caption{Share of points labelled correctly on hand-reviewed frames, for the labels of the motion-capture system and for SOMA, for the 14 participants with SOMA labels.}\label{tab6}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccclccc@{}}
+\toprule
+Participant & Frames & Vicon (\%) & SOMA (\%) & Participant & Frames & Vicon (\%) & SOMA (\%)\\
+\midrule
+P3 & 15 & 95.3 & 99.1 & P11 & 7 & 53.4 & 91.0\\
+P4 & 20 & 79.7 & 99.2 & P12 & 34 & 75.0 & 97.6\\
+P6 & 9 & 90.2 & 92.9 & P13 & 17 & 95.3 & 97.6\\
+P7 & 18 & 19.7 & 92.2 & P14 & 11 & 94.0 & 93.5\\
+P8 & 21 & 87.5 & 98.2 & P15 & 15 & 98.7 & 97.4\\
+P9 & 151 & 74.3 & 79.3 & P16 & 28 & 87.7 & 78.7\\
+P10 & 11 & 94.1 & 99.2 & P17 & 20 & 97.1 & 98.1\\
+\midrule
+All & 377 & 79.3 & 88.7 & & & &\\
+HOI & 233 & 70.5 & 91.9 & Hands only & 144 & 92.9 & 83.8\\
+\botrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\figfile{fig3_labelling}{Labelling: accuracy per participant (a), example frame with swapped fingertips (b), missing values after rigid and learned fill (c)}
+\caption{\textbf{Labelling of the markers.} \todo{figure to be made} \textbf{a}, Share of points labelled correctly for each participant, for the labels of the Vicon system and for SOMA, on the hand-reviewed frames, split by condition. \textbf{b}, One frame with the markers coloured by the labels of the Vicon system, by SOMA and by the reviewed truth, showing a swap of fingertips that SOMA corrects. \textbf{c}, The share of missing values left after the rigid and after the learned gap fill for each trial.}\label{fig3}
+\end{figure}
+
+\subsection{Gap filling}
+
+Fill accuracy was measured by cutting artificial gaps into stretches in which a marker was observed (the markers Palm1, Index3, Middle3, Ring2, Ring3, Pinky1, Pinky3 and Thumb3, up to six cuts per marker and length), refilling them, and comparing with the real positions. For each of eight participants a filler trained without the held-out trial was tested on that trial, a Trial 2 HOI (a Trial 1 HOI for P17) (Table 7). The worst errors fell for seven of the eight participants, and the median error fell at 5 s and longer for all but P17, whose filler was trained on its single other labelled trial. The cuts lie where the marker was visible, mostly in open-hand poses, whereas real gaps arise from occlusion in grasps, so these errors are likely to be optimistic for real gaps.
+
+Over the 34 trials of the nine participants, the share of the missing values that was left empty was 1.6 to 76.4\% (median 47.6\%) with the rigid method and 0.0 to 39.1\% (median 10.2\%) with the learned method, which left fewer values empty in 29 trials, more in four hands-only trials and the same in one. What remains empty is the frames in which fewer than three of the near-rigid markers are visible, most of them frames in which the hand is not in view.
+
+\begin{table}[htbp]
+\caption{Error of the gap fill on artificial gaps in the held-out trial of eight participants: median / worst error in mm for the rigid fill $\rightarrow$ the learned fill, for gaps of 1, 5, 10 and 25 s.}\label{tab7}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Participant & 1 s & 5 s & 10 s & 25 s\\
+\midrule
+P3 & 2.9/32.0 $\rightarrow$ 1.9/9.7 & 3.9/17.4 $\rightarrow$ 1.8/6.3 & 4.0/34.9 $\rightarrow$ 3.0/9.9 & 8.2/25.0 $\rightarrow$ 3.6/6.2\\
+P4 & 1.8/25.5 $\rightarrow$ 1.8/17.4 & 7.5/32.6 $\rightarrow$ 3.4/16.5 & 11.2/32.1 $\rightarrow$ 4.1/16.7 & 14.7/22.9 $\rightarrow$ 5.9/14.9\\
+P6 & 2.1/67.2 $\rightarrow$ 1.7/28.8 & 4.4/39.2 $\rightarrow$ 3.3/29.4 & 5.4/32.3 $\rightarrow$ 4.2/28.7 & no cuts\\
+P11 & 3.5/28.7 $\rightarrow$ 2.3/13.4 & 4.7/27.4 $\rightarrow$ 3.1/13.6 & 6.2/22.0 $\rightarrow$ 5.2/13.3 & 11.8/21.0 $\rightarrow$ 3.8/11.7\\
+P12 & 2.9/33.0 $\rightarrow$ 1.9/17.2 & 5.3/53.1 $\rightarrow$ 2.8/14.0 & 9.9/44.9 $\rightarrow$ 4.5/9.8 & 11.4/24.0 $\rightarrow$ 5.1/5.4\\
+P14 & 1.5/44.3 $\rightarrow$ 1.9/9.8 & 2.8/42.9 $\rightarrow$ 2.0/11.0 & 12.7/40.1 $\rightarrow$ 5.0/10.5 & 5.6/24.2 $\rightarrow$ 4.3/6.9\\
+P15 & 4.4/25.7 $\rightarrow$ 2.8/20.1 & 9.1/24.8 $\rightarrow$ 3.6/17.0 & 8.4/47.3 $\rightarrow$ 3.6/14.9 & 8.0/47.3 $\rightarrow$ 4.8/13.5\\
+P17 & 1.5/21.2 $\rightarrow$ 1.8/24.5 & 2.2/21.8 $\rightarrow$ 2.1/24.6 & 3.5/22.3 $\rightarrow$ 3.7/23.2 & 3.0/21.3 $\rightarrow$ 2.6/23.2\\
+\botrule
+\end{tabular}
+\end{table}
+
+\subsection{Hand model fits and quality flags}
+
+For the 34 trials with a fit of the learned-fill trajectories (160,522 fitted frames), the distance between the observed markers and their attached vertices was, as the median over the trials, 5.8 mm for the typical marker of a frame (range over trials 4.6 to 8.0 mm) and 11.1 mm for the largest marker of a frame (range 6.9 to 17.8 mm) (Table 8). Markers sit on the skin and their attachment is a vertex of a mesh of 778 vertices, so these distances are not a measure of the accuracy of the joint angles. In these fits 17.0\% of the frames were flagged, almost all because a joint was beyond its natural limits (16.4\%), with 0.9\% for a fast joint change and none for a fast turn, and 12.6\% of the marker values were gap-filled and 1.9\% were missing. Among the fits of the SOMA labels (50 trials, 2,250,078 frames) the grade was 0, 1 and 2 for 62.2\%, 27.5\% and 10.3\% of the frames (65.0, 26.0 and 9.0\% for hands only; 58.6, 29.4 and 11.9\% for HOI); the labeller's own doubt was the signal in 29.9\% of the frames, the distance of a marker from its vertex in 6.0\% and an implausible angle in 0.5\%. On P10 Trial 2 hands only, in frames in which the Vicon labels were wrong, a fit on the SOMA labels differed from the fit on the labels reviewed by hand by 0.91$^\circ$ on average at the finger joints, against 20.12$^\circ$ for a fit on the Vicon labels; this is one trial of the participant whose recordings built the base library.
+
+\begin{table}[htbp]
+\caption{Fits of the learned-fill trajectories (34 trials, every tenth frame). Distances are medians over trials of the per-frame distance of the observed markers to their attached vertices. Flagged: share of frames flagged. Filled and missing: share of marker values that were gap-filled or missing.}\label{tab8}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Condition & Trials & Fitted frames & Typical (mm) & Largest (mm) & Flagged (\%) & Filled (\%) & Missing (\%)\\
+\midrule
+HOI & 17 & 74,795 & 6.1 & 11.9 & 17.2 & 15.8 & 1.9\\
+Hands only & 17 & 85,727 & 5.3 & 10.8 & 16.8 & 9.8 & 1.9\\
+All & 34 & 160,522 & 5.8 & 11.1 & 17.0 & 12.6 & 1.9\\
+\botrule
+\end{tabular}
+\end{table}
+
+\subsection{Camera calibration}
+
+On P16 Trial 2 HOI, the only trial calibrated so far, the median distance between the projected markers and the detected marker dots was 1.7 px for the head-mounted camera (1,368 frames with the hand in view, about five markers per frame) and 3.3 px for the fixed camera (3,827 pairs). The calibration of the head-mounted camera is local: it places the hand well but the camera centre only to about 10 cm. \todo{results of the calibration for every trial that has one, and a check of the pose of the fixed camera across the trials of a session}
+
+\section{Usage Notes}
+
+\textbf{Limits of the labels of the motion-capture system.} In a geometric consistency check of 16 trials of P7, P9, P10 and P11, between 0.1\% and 15.1\% of the frames had all their labels consistent with the distances between markers of the hand, and the hands-only trials were two to ten times cleaner than the HOI trials. Marker visibility was not the cause: the median number of visible markers was 22 of 22. The labels of the Vicon system should therefore be used with care, and are kept for comparison.
+
+\textbf{Participants with a different marker set or static.} P1 and P2 have 19 markers and a different placement. The static of P9 is mislabelled in the palm (Palm1--Palm3 is 28.0 mm in the static and 47.6 mm in movement) while its finger markers are usable; for P12 the files named Static\_trial01 to Static\_trial04 are movement recordings, and the real static is \texttt{Static\_trial}, whose Vicon labels are wrong almost everywhere and which is used after relabelling by SOMA. The labelling driver leaves a participant unprocessed when its static looks bad (suspect markers after the fit, large shape parameters, more than two hand markers absent, or a static fit worse than 8 mm), and a script of the repository screens a static segment by segment against a verified movement recording.
+
+\textbf{Recordings without derived data.}
+\begin{itemize}
+\item No SOMA labels (16 recordings): P1 (2), P2 (4), P5 (4), P13 Trial 2 hands only and HOI, P17 Trial 2 hands only, HOI and the re-recording, and the P10 recording without motion capture.
+\item No fit on the SOMA labels without gap filling (18 recordings): these 16, and P13 Trial 1 HOI and P17 Trial 1 HOI (which has a fit of the learned-fill trajectories).
+\item Learned gap fill and fit of the filled trajectories: only the 34 recordings of P3, P4, P6, P11, P12, P14, P15, P16 and P17 (Trial 1 only).
+\item No electromyography synchronisation (8 recordings, to be set by hand): P1 Trial 1 hands only, P4 Trial 2 HOI, P5 Trial 1 hands only, P6 Trial 1 hands only, P7 Trial 1 hands only, P12 Trial 1 HOI, P12 Trial 2 hands only, P17 Trial 2 HOI; P1 Trial 1 HOI has no electromyography, and the P10 recording without motion capture has no clock to align to.
+\end{itemize}
+
+\textbf{Recordings to check by hand.}
+\begin{itemize}
+\item Video synchronisation (cameras disagree by more than 50 ms): P12 Trial 1 and Trial 2 hands only, P14 Trial 2 hands only, P16 Trial 1 hands only, P2 Trial 2 hands only, P7 Trial 2 hands only.
+\item Electromyography synchronisation: P9 Trial 1 hands only and P12 Trial 1 hands only (through the trigger of the RealSense recorder, so with the accuracy of the video synchronisation), P15 Trial 1 hands only (overlap 0.93), P16 Trial 2 HOI and P5 Trial 2 HOI (ambiguity above 0.6).
+\item Electromyography grids with failures: see Technical Validation; P17 Trial 2 hands only should not be used and has a re-recording.
+\end{itemize}
+
+\textbf{Using the quality flags.} A frame with the grade 2 (fits of the SOMA labels), or flagged for a fast turn of the hand, rests on markers that were mostly missing or whose labels are in doubt, and is best excluded from analyses of joint angles; a frame flagged only for a joint beyond its limit by a few degrees is usually usable. Gap-filled values are estimates, and the fits weight them by 0.1. The thresholds have not been calibrated against reviewed frames.
+
+\textbf{Time.} Use the stored time of every video frame, not a frame rate: the frames kept are irregular, with gaps of up to several seconds in some recordings. An offset from cross-correlation is accurate to about 30 ms (Technical Validation), and the time of an event in the video cannot be resolved better than the interval between recorded frames.
+
+\textbf{Interactive player.} A player in the form of a web page shows the cameras, the markers, the fitted mesh and the electromyography on the shared clock, and can be used to check the synchronisation by eye (Fig. 4). \todo{state where the players are shared, if they are part of the release}
+
+\begin{figure}[htbp]
+\centering
+\figfile{fig4_player}{Player screenshot: camera, markers, fitted mesh, EMG electrode map and heat map on one clock}
+\caption{\textbf{Interactive player.} \todo{screenshot to be made} Should show a single moment of one recording with the head-mounted camera, the raw markers, the fitted mesh with its quality border, and the electromyography as a map of the 16 $\times$ 6 electrodes and a heat map over time, all on the motion-capture clock.}\label{fig4}
+\end{figure}
+
+\section{Data Availability}
+
+\todo{repository and DOI}. The dataset\cite{vicon2mano_data} contains, for each of the 68 recordings, the files described in Data Records: the HDF5 file, the MP4 files and the per-frame tables of the two cameras, the record of the synchronisation, and the manifest of the statuses.
+
+\section{Code Availability}
+
+The code that produced every derived stream is in the repository\cite{vicon2mano_code} (\url{https://github.com/rosslovecchio/vicon2mano}). \todo{release or tag and archive DOI, and licence}. The main parts are:
+{\raggedright
+\begin{itemize}
+\item video export, synchronisation and player: \texttt{scripts/shared/realsense\_player.py}, \texttt{vicon2mano/core/video\_sync.py}; the table of offsets: \texttt{scripts/shared/video\_sync\_summary.py};
+\item electromyography reader, quality report and synchronisation: \texttt{vicon2mano/core/emg.py}, \texttt{scripts/emg/emg\_quality.py}, \texttt{scripts/emg/emg\_pane.py} (the container format follows the manufacturer's reader\cite{otbpython});
+\item SOMA labelling for the hand: \texttt{vicon2mano/strategies/soma/} and, in \texttt{scripts/soma\_all/}, \texttt{calibrate\_static.py}, \texttt{train.py}, \texttt{run\_fullset.py} and the scoring scripts \texttt{eval\_trial.py} and \texttt{eval\_sample.py};
+\item gap filling: \texttt{scripts/soma\_all/gap\_fill.py}, \texttt{train\_filler.py}, \texttt{gap\_fill\_check.py} and \texttt{vicon2mano/strategies/soma/fill.py};
+\item hand-model fits and flags: \texttt{scripts/mano/fit\_surface\_markers.py}, \texttt{scripts/soma\_all/static\_final\_fit.py}, \texttt{movement\_fit.py}, \texttt{frame\_diagnostics.py} and \texttt{flag\_frames.py};
+\item camera calibration: \texttt{scripts/shared/calibrate\_cameras.py}, \texttt{vicon2mano/core/camera\_calib.py};
+\item the manifest: \texttt{scripts/shared/dataset\_manifest.py}.
+\end{itemize}}
+The code was run on Windows with Python 3.12. The MANO model files are not part of the dataset and must be obtained from the authors of the model under their licence. \todo{versions of the main software packages}
+
+\bibliography{references}
+
+\section{Author contributions}
+
+\todo{author contributions}
+
+\section{Competing interests}
+
+\todo{competing interests statement}
+
+\section{Acknowledgements}
+
+\todo{acknowledgements of non-author contributors, including the participants if appropriate}
+
+\section{Funding}
+
+\todo{funding sources and grant numbers, or a statement that there is no external funding}
+
+\end{document}

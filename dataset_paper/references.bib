@@ -1,0 +1,114 @@
+% References for dataset_paper/main.tex.
+% "verified" = checked against the SOMA paper PDF in the repository root (title page, last page, and its
+% reference list). Entries marked %TODO verify come from memory and must be checked before submission.
+% The journal wants the reference list embedded in the .tex at submission (see README.md).
+
+% NOTE on entry types (the at-sign is left out of this comment because BibTeX would read it as an entry):
+% the official sn-nature.bst (v1.1, 2024/07/19) cannot format the inproceedings or incollection types.
+% BibTeX stops with "You can't pop an empty literal stack" when there is no editor field, and with an
+% editor field it prints "(ed.)" twice. The SOMA entry as supplied was an inproceedings entry:
+%
+%   inproceedings{ghorbani2021soma,
+%     author    = {Ghorbani, Nima and Black, Michael J.},
+%     title     = {{SOMA}: Solving Optical Marker-Based {MoCap} Automatically},
+%     booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+%     year      = {2021},
+%     pages     = {11117--11126}}
+%
+% and is used below with the same key and fields, typed as an article with the proceedings as the journal
+% (booktitle becomes journal), which this style formats correctly. The bst file is the unmodified original.
+@article{ghorbani2021soma,
+  author  = {Ghorbani, Nima and Black, Michael J.},
+  title   = {{SOMA}: Solving Optical Marker-Based {MoCap} Automatically},
+  journal = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year    = {2021},
+  pages   = {11117--11126}
+}
+% verified: title page says "SOMA: Solving Optical Marker-Based MoCap Automatically", Nima Ghorbani and
+% Michael J. Black; the first page is numbered 11117 and the last page of the paper (end of the reference list) 11126.
+
+@article{romero2017mano,
+  author  = {Romero, Javier and Tzionas, Dimitrios and Black, Michael J.},
+  title   = {Embodied hands: modeling and capturing hands and bodies together},
+  journal = {ACM Transactions on Graphics (Proc. SIGGRAPH Asia)},
+  volume  = {36},
+  number  = {6},
+  pages   = {245:1--245:17},
+  year    = {2017},
+  doi     = {10.1145/3130800.3130883}
+}
+% TODO verify: volume, article number, pages and DOI
+
+@article{taheri2020grab,
+  author  = {Taheri, Omid and Ghorbani, Nima and Black, Michael J. and Tzionas, Dimitrios},
+  title   = {{GRAB}: A dataset of whole-body human grasping of objects},
+  journal = {Computer Vision -- ECCV 2020 (Springer International Publishing, Cham)},
+  year    = {2020},
+  pages   = {581--600}
+}
+% verified against reference [48] of the SOMA paper (authors, title, ECCV, pages 581-600, Cham, 2020).
+% Typed as an article for the same reason as the SOMA entry above (the editors are not in that reference list).
+
+@article{han2018hand,
+  author  = {Han, Shangchen and Liu, Beibei and Wang, Robert and Ye, Yuting and Twigg, Christopher D. and Kin, Kenrick},
+  title   = {Online optical marker-based hand tracking with deep labels},
+  journal = {ACM Transactions on Graphics},
+  volume  = {37},
+  number  = {4},
+  pages   = {1--10},
+  year    = {2018}
+}
+% verified against reference [16] of the SOMA paper (ACM TOG 37(4):1-10, 2018); the DOI was not in that list
+
+@article{atzori2014ninapro,
+  author  = {Atzori, Manfredo and Gijsberts, Arjan and Castellini, Claudio and Caputo, Barbara and Hager, Anne-Gabrielle Mittaz and Elsig, Simone and Giatsidis, Giorgio and Bassetto, Franco and M{\"u}ller, Henning},
+  title   = {Electromyography data for non-invasive naturally-controlled robotic hand prostheses},
+  journal = {Scientific Data},
+  volume  = {1},
+  pages   = {140053},
+  year    = {2014},
+  doi     = {10.1038/sdata.2014.53}
+}
+% TODO verify: author list, article number and DOI
+
+@article{jiang2021hyser,
+  author  = {Jiang, Xinyu and Liu, Xiangyu and Fan, Jiahao and Ye, Xinming and Dai, Chenyun and Clancy, Edward A. and Akay, Metin and Chen, Wei},
+  title   = {Open access dataset, toolbox and benchmark processing results of high-density surface electromyogram recordings},
+  journal = {IEEE Transactions on Neural Systems and Rehabilitation Engineering},
+  volume  = {29},
+  pages   = {1035--1046},
+  year    = {2021}
+}
+% TODO verify: author list, pages, and what the dataset contains (used here only as an example of a high-density EMG dataset)
+
+@misc{zhang2020mediapipe,
+  author       = {Zhang, Fan and Bazarevsky, Valentin and Vakunov, Andrey and Tkachenka, Andrei and Sung, George and Chang, Chuo-Ling and Grundmann, Matthias},
+  title        = {{MediaPipe Hands}: On-device real-time hand tracking},
+  howpublished = {Preprint at https://arxiv.org/abs/2006.10214},
+  year         = {2020}
+}
+% TODO verify: author list and arXiv number
+
+@misc{otbpython,
+  author       = {{OT Bioelettronica}},
+  title        = {{OTB-Python}: reader for {OT} Bioelettronica {OTB} files},
+  howpublished = {GitHub https://github.com/OTBioelettronica/OTB-Python},
+  year         = {2026}
+}
+% TODO verify: title and year (URL is the one given in docs/emg.md)
+
+@misc{vicon2mano_code,
+  author       = {{TODO authors}},
+  title        = {vicon2mano: source code for the synchronisation, labelling and hand model fitting of the dataset},
+  howpublished = {GitHub https://github.com/rosslovecchio/vicon2mano},
+  year         = {2026}
+}
+% TODO: archive a release (for example on Zenodo) and cite its DOI instead
+
+@misc{vicon2mano_data,
+  author       = {{TODO authors}},
+  title        = {{TODO dataset title}},
+  howpublished = {{TODO repository} https://doi.org/TODO},
+  year         = {2026}
+}
+% TODO: repository, DOI and year of the dataset itself (the data citation format of the journal)
