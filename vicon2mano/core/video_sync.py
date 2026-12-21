@@ -114,10 +114,14 @@ def find_trigger_pulse(sig: np.ndarray, rate: float, width_s: float = 1.0, tol: 
 
 def load_trajectories(vicon_csv: Path) -> tuple[np.ndarray, list[str], float]:
     """(markers (T, N, 3) mm, labels, Trajectories rate in Hz) of a Vicon trial CSV."""
-    with open(vicon_csv, encoding="latin-1") as f:
-        rate = next(float(next(f).split(",")[0]) for line in f if line.strip().endswith("Trajectories"))
     X, labels = load_csv(str(vicon_csv))
-    return X, labels, rate
+    return X, labels, trajectories_rate(vicon_csv)
+
+
+def trajectories_rate(vicon_csv: Path) -> float:
+    """The Trajectories section's rate (Hz) of a Vicon trial CSV."""
+    with open(vicon_csv, encoding="latin-1") as f:
+        return next(float(next(f).split(",")[0]) for line in f if line.strip().endswith("Trajectories"))
 
 
 def hand_speed(X: np.ndarray, labels: list[str], rate: float) -> tuple[np.ndarray, np.ndarray]:

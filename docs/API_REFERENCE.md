@@ -217,6 +217,7 @@ Map RealSense frame timestamps onto a Vicon trial's clock.
 - `read_sync_channel(vicon_csv: Path) -> tuple[np.ndarray, float] | None` â€” The Devices-section ``Sync`` analog channel and its rate (Hz); None for a trajectories-only export.
 - `find_trigger_pulse(sig: np.ndarray, rate: float, width_s: float=1.0, tol: float=0.05) -> float | None` â€” Onset (s) of the first single high plateau lasting width_s +- tol, or None.
 - `load_trajectories(vicon_csv: Path) -> tuple[np.ndarray, list[str], float]` â€” (markers (T, N, 3) mm, labels, Trajectories rate in Hz) of a Vicon trial CSV.
+- `trajectories_rate(vicon_csv: Path) -> float` â€” The Trajectories section's rate (Hz) of a Vicon trial CSV.
 - `hand_speed(X: np.ndarray, labels: list[str], rate: float) -> tuple[np.ndarray, np.ndarray]` â€” (t [s], median hand-marker speed [mm/s]) between consecutive Vicon frames.
 - `finger_speed(X: np.ndarray, labels: list[str], rate: float) -> np.ndarray` â€” Median finger-marker speed relative to the palm centroid [mm/s], running-median filtered over ~0.1 s.
 - `motion_lag(video_t: np.ndarray, video_motion: np.ndarray, vicon_t: np.ndarray, vicon_speed: np.ndarray, search_s: float=3.0, step_s: float=0.005) -> tuple[fl...)` â€” (lag, r): the shift added to video_t that best correlates log-motion with log-speed.
@@ -464,6 +465,16 @@ h5_trajectory_reader.py ====================== Utility for reading and querying 
   - `.print_summary() -> None` â€” Print a summary of the HDF5 file.
 - `main() -> None` â€” (no docstring)
 
+### `paper/tbd_log.py`
+
+Regenerate paper/TBD_LOG.md from the TBD macros in paper/main.tex, keeping each item's Status and Notes.
+
+- `category(text)` â€” Category of a named TBD (first matching rule, else experiments).
+- `clean(text)` â€” Readable one-line form of a LaTeX fragment.
+- `parse(tex)` â€” (named items, {table label: empty-cell count}) from main.tex, comments removed.
+- `old_rows(log)` â€” {id: (status, notes, whole row)} from the previous log.
+- `main()` â€” (no docstring)
+
 ### `visualize_data.py`
 
 Debug-friendly script version of visualize_data.ipynb.
@@ -515,6 +526,7 @@ Train the deep marker labeler (Han et al., SIGGRAPH 2018).
 Add a trial's HD-sEMG to its RealSense player: per grid, a 16x6 electrode map and a channel x time heatmap.
 
 - `emg_sync(aux: np.ndarray, fs: float, sync: dict) -> dict | None` â€” EMG-minus-Vicon offset: AUX 1 vs Vicon Sync pattern, else AUX 1's 1 s pulse vs the RealSense trigger log.
+- `emg_json(rec, file: str, sync: dict, win_s: float=0.05, flagged: dict | None=None) -> dict` â€” The player's EMG record: per grid and channel, log10 RMS (uint8, base64) in win_s windows, plus the sync.
 - `main()` â€” (no docstring)
 
 ### `scripts/emg/emg_quality.py`
@@ -1228,6 +1240,40 @@ Train the learned marker filler (``strategies/soma/fill.py``) on synthetic cloud
 
 
 ## Scripts: scripts/soma_paper
+
+### `scripts/soma_paper/experiments/failure_breakdown.py`
+
+Where does the labeller fail? Per trial and marker accuracy from eval_sample.py's points CSV (docs/next_experiments.md, F1-F4: P9 Trial2, P16 mirroring, P14-P16 against Vicon, P17).
+
+
+### `scripts/soma_paper/experiments/filler_ablation.py`
+
+Gap-fill comparison on identical artificial gaps (docs/next_experiments.md, E5-E6).
+
+- `run(cmd, **kw)` â€” Run one script from the repo root.
+- `main()` â€” (no docstring)
+
+### `scripts/soma_paper/experiments/labeller_ablation.py`
+
+Labeller ablations and seed variance (docs/next_experiments.md, E1-E3): train each variant per participant and seed on the participant's calibrated library, score it on the reviewed frames with eval_sample.py.
+
+- `run(cmd)` â€” Run one script from the repo root, stop on failure.
+- `main()` â€” (no docstring)
+
+### `scripts/soma_paper/experiments/minimal_all.py`
+
+Run the minimal pipeline (label_and_fill.py) on more participants (docs/next_experiments.md, G1).
+
+
+### `scripts/soma_paper/experiments/paired_stats.py`
+
+Paired comparison of each variant against `full` over participants (docs/next_experiments.md, E4).
+
+
+### `scripts/soma_paper/experiments/weight_sweep.py`
+
+Fit weight of gap-filled markers: fit_trials.py at several --w-filled, scored on observed markers only (docs/next_experiments.md, E7).
+
 
 ### `scripts/soma_paper/label_and_fill.py`
 

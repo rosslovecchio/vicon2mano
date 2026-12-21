@@ -48,6 +48,20 @@ def emg_sync(aux: np.ndarray, fs: float, sync: dict) -> dict | None:
     return None
 
 
+def emg_json(rec, file: str, sync: dict, win_s: float = 0.05, flagged: dict | None = None) -> dict:
+    """The player's EMG record: per grid and channel, log10 RMS (uint8, base64) in win_s windows, plus the sync."""
+    grids, rows = [], []
+    for gi, (name, raw) in enumerate(rec.grids.items(), 1):
+        rms = rms_envelope(raw, rec.fs, rec.mv_per_count, win_s)
+        rows.append(np.nan_to_num(np.clip(np.log10(np.maximum(rms, 1)) / LOG_MAX * 255, 0, 255)).astype(np.uint8))
+        grids.append({"name": name, "flagged": (flagged or {}).get(str(gi), [])})
+        print(f"grid {gi} ({name}): {rms.shape[1]} windows, {len(grids[-1]['flagged'])} flagged", flush=True)
+    data = np.concatenate(rows)  # (sum of channels, W), row-major
+    return {"file": file, **sync, "win_s": win_s, "log_max": LOG_MAX, "channels": int(data.shape[0] // len(grids)),
+            "rows": GRID_ROWS, "cols": GRID_COLS, "windows": int(data.shape[1]), "grids": grids,
+            "data": base64.b64encode(data.tobytes()).decode("ascii")}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("video_dir", type=Path, help="results/video/<P>/<Trial>_<cond>, already synced")
@@ -75,18 +89,7 @@ def main():
                 if r["flags"]:
                     flagged.setdefault(r["grid"], []).append(int(r["channel"]))
 
-    grids, rows = [], []
-    for gi, (name, raw) in enumerate(rec.grids.items(), 1):
-        rms = rms_envelope(raw, rec.fs, rec.mv_per_count, a.win_s)
-        q = np.nan_to_num(np.clip(np.log10(np.maximum(rms, 1)) / LOG_MAX * 255, 0, 255)).astype(np.uint8)
-        rows.append(q)
-        grids.append({"name": name, "flagged": flagged.get(str(gi), [])})
-        print(f"grid {gi} ({name}): {rms.shape[1]} windows, {len(grids[-1]['flagged'])} flagged", flush=True)
-    data = np.concatenate(rows)  # (sum of channels, W), row-major
-    emg = {"file": otb4.name, **es, "win_s": a.win_s, "log_max": LOG_MAX,
-           "channels": int(data.shape[0] // len(grids)), "rows": GRID_ROWS, "cols": GRID_COLS, "windows": int(data.shape[1]), "grids": grids,
-           "data": base64.b64encode(data.tobytes()).decode("ascii")}
-    (vdir / "emg.json").write_text(json.dumps(emg))
+    (vdir / "emg.json").write_text(json.dumps(emg_json(rec, otb4.name, es, a.win_s, flagged)))
     print(f"EMG {otb4.name}: emg_t = vicon_t + {es['offset_s']} s ({es['method']}, IoU {es.get('iou')}, ambiguity {es.get('ambiguity')})")
 
     rebuild(vdir)

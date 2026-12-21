@@ -66,7 +66,8 @@ const cams = META.cams.map(c => {
   return {...c, el, v: el.querySelector('video'), info: el.querySelector('.info'),
           off: el.querySelector('input'), end: c.t0 + c.ts[c.ts.length - 1]};
 });
-const T0 = Math.min(...cams.map(c => c.t0)), T1 = Math.max(...cams.map(c => c.end));
+// no cameras (markers + EMG only): the clock is Vicon time in ms, 0 .. META.duration_ms
+const T0 = cams.length ? Math.min(...cams.map(c => c.t0)) : 0, T1 = cams.length ? Math.max(...cams.map(c => c.end)) : META.duration_ms;
 let T = T0, playing = false, last = 0;
 
 // ---- fit-quality strip of the graded pane (mesh): whole trial, click to jump ----
@@ -205,14 +206,15 @@ function drawMarkers() {
   const vt = viconT(T), M0 = mks[0].M, i0 = Math.floor(vt * M0.rate);
   const key = [vt.toFixed(4), mkView.yaw, mkView.pitch, mkView.zoom, mks[0].cv.clientWidth].join();
   if (key === mkView.key) return; mkView.key = key;
-  const c = i0 >= 0 && i0 < M0.n && mkCentre(mks[0], i0);
+  const c0 = i0 >= 0 && i0 < M0.n && mkCentre(mks[0], i0);
   for (const mk of mks) {
     const M = mk.M, i = Math.floor(vt * M.rate), cv = mk.cv, inside = i >= 0 && i < M.n;
+    const src = mks[M.centre ?? 0], c = M.centre ? i >= 0 && i < src.M.n && mkCentre(src, i) : c0;  // M.centre: pane whose hand to follow
     const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, g = cv.getContext('2d');
     const gr = inside && M.grade ? M.grade[i] : 0;
     mk.el.classList.toggle('off', !inside); mk.el.classList.toggle('q1', gr === 1); mk.el.classList.toggle('q2', gr === 2);
     if (!inside || !c) { mk.info.textContent = inside ? 'no hand markers' : 'no Vicon frame'; continue; }
-    const s = Math.min(W, H) / 2 / 150 * mkView.zoom, cy = Math.cos(mkView.yaw), sy = Math.sin(mkView.yaw),
+    const s = Math.min(W, H) / 2 / (META.span_mm || 150) * mkView.zoom, cy = Math.cos(mkView.yaw), sy = Math.sin(mkView.yaw),
           cp = Math.cos(mkView.pitch), sp = Math.sin(mkView.pitch);
     const P = M.labels.map((_, j) => {
       const p = mkAt(mk, i, j); if (!p) return null;
@@ -366,7 +368,9 @@ function tick(now) {
 }
 function step(k) {
   playing = false;
-  const c = cams.find(c => c.name === $('stepcam').value), i = idxAt(c, local(c));
+  const c = cams.find(c => c.name === $('stepcam').value);
+  if (!c) { T = Math.max(T0, Math.min(T1, T + k * 1000 / mks[0].M.rate)); return; }  // no cameras: step marker frames
+  const i = idxAt(c, local(c));
   const j = Math.max(0, Math.min(c.n - 1, i + k));
   T = c.t0 + c.ts[j] + (+c.off.value || 0);
 }
