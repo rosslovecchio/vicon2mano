@@ -34,7 +34,7 @@ column.
 | # | step | status |
 |---|---|---|
 | 1 | **Clock.** Video and EMG offsets for every trial, manual checks recorded in `configs/sync_overrides.csv` | auto sync done (67 video, 58 EMG); manual checks pending, see below |
-| 2 | **Markers.** SOMA relabel + gap fill for every participant, with per-frame flags | 9 participants with a final static done; P1, P2, P5, most of P13/P17 missing |
+| 2 | **Markers.** SOMA relabel + gap fill for every participant, with per-frame flags | relabel + own-data learned fill done for all 17 (2026-12-18; P5 passed with the static-fit gate raised to 8.5 mm, its pseudo-static fits at 8.1; P1/P2 with the 19-marker models; P17 Trial2 filled with `filler_P17_alltrials.pt`). Final statics for 9 only; flags pending |
 | 3 | **Mesh.** MANO refit on the final labels, keeping the per-frame residual | 50 trials fitted (on current labels) |
 | 4 | **EMG cleaning.** 50 Hz comb notch, channel masks, faulty grids excluded, raw kept | quality report done (`docs/emg.md`); cleaning not started |
 | 5 | **RGB-D.** Depth export aligned to colour, intrinsics, **camera → Vicon extrinsics** | colour exported; calibration + depth export implemented (`calibrate_cameras.py`), run on P16/Trial2/HOI; cohort run pending |

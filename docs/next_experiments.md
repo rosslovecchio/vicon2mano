@@ -297,3 +297,40 @@ Alignment matters most (removing it: 3-7x worse median). Size barely matters (sm
 Learned vs rigid: better at 1 s and 10 s, slightly worse median at 5 s (4.1 vs 3.9) but a much smaller worst case (6.1 vs 22.8). Only 14-48 cuts, one participant, one held-out trial; `tab:fill-ablate` still lacks the visibility-mask, edge-blend and hybrid rows (not coded).
 
 **G1, option (b).** P5, P6, P7, P8, P13, P15 run with their pseudo-static as the static (`results/soma/experiments/g1_pseudo/<P>/static/soma_labelled.csv`, copied from `fullset/<P>/static/pseudo_static.csv`; log `logs/g1_pseudo.log`; outputs `results/soma/minimal/<P>/`). The pseudo-static is a short window of a movement trial with **Vicon's own labels**, not a recorded static and not SOMA-relabelled. This is a different claim from the paper's: "no static needed, only a clean-labelled movement window". Report it as such; P11 and P14 (real relabelled statics) stay a separate row.
+
+### 2026-12-17: minimal pipeline on a new participant, Px2
+
+Static `...\data_June25\Px2\Px2_static.csv` (377 frames, 22 markers, 100% available, Vicon labels, not relabelled or reviewed). Calibration screen (`results/soma/minimal/Px2/screen/`): 17/22 markers calibrated, **Palm1 SUSPECT** (25.8 mm fit error, excluded); 11 of 13 segments outside P10's p5-p95, all proximal finger segments long (Index1-2 60, Middle1-2 68, Ring1-2 66 vs ~46-50), which looks like a bigger hand or different marker placement rather than a swap, but a swap is not excluded. Run on all six movement files (`logs/px2.log`, output `results/soma/minimal/Px2/`); no reviewed frames exist for Px2, so there is no accuracy number, only the acceptance printout.
+
+Px2 update: the user confirmed all Px2 markers (Palm1 included) were visually checked, so the Palm1 flag is a placement difference, not a mislabel. The first run was stopped and restarted with `--offset-only Palm1` (new passthrough in `label_and_fill.py`), so Palm1's offset comes from Px2's static instead of the base subject's.
+
+### 2026-12-18: E2 and E3 done; G1 pseudo-static died; Px2 partly run
+
+**E2 (done, 45 models, `labeller_ablation/results.csv`).** Mean (sd over seeds 0-2); per-frame / voted, % of real points on the reviewed frames:
+
+| Variant | P4 | P10 | P16 | mean of 3 |
+|---|---|---|---|---|
+| full | 97.6 / 98.6 | 99.0 / 99.2 | 76.1 / 78.2 | 90.9 / 92.0 |
+| no_mix (no finger-block mixing) | 96.5 / 98.0 | 98.0 / 98.3 | 74.6 / 77.5 | 89.7 / 91.3 |
+| no_residual (mean marker offset) | 89.0 / 97.6 | 92.2 / 95.3 | 65.2 / 73.6 | 82.1 / 88.8 |
+| softmax (no Sinkhorn) | 97.6 / 98.7 | 99.2 / 99.2 | 77.3 / 78.5 | 91.4 / 92.1 |
+| soma_recipe | 88.9 / 96.9 | 90.7 / 95.1 | 68.4 / 75.0 | 82.7 / 89.0 |
+
+Reading: the per-frame gain comes from the real per-frame marker residuals (no_residual loses 8.8 points per frame, nearly the whole soma_recipe gap); mixing is worth about 1 point; the Sinkhorn head is worth nothing here (softmax equal or slightly better), so it cannot be claimed as a contribution. Voting shrinks every gap. Not coded: "own labelled frames as the library" upper bound. 3 participants, so no p-values (`paired_stats.py` needs >= 6). The `full` and `soma_recipe` numbers differ slightly from E1 (separately trained models, same seeds): e.g. P16 full 76.1 here vs 76.2 in E1, so run-to-run noise is not fully fixed by the seed.
+
+**E3 (done, `e3/results.csv`, P16, 5 seeds).** Per-frame 75.9 (sd 1.0, range 74.2-76.7); voted 77.8 (sd 0.48, range 77.3-78.5). The P16 personalisation comparison (`library_P16_final.npz`) is still not run (no `--library-suffix` option).
+
+**G1 pseudo-static: died, not finished.** The background job was killed at the end of the 2026-12-03 session after P5's calibration; only `results/soma/minimal/P5/` has a partial output (library + partial training). P6, P7, P8, P13, P15 have nothing. Not restarted: the GPU is currently busy with another job (89% load, 29 of 32 GB). Restart with `minimal_all.py P5,P6,P7,P8,P13,P15 --static-from results/soma/experiments/g1_pseudo` (about 3 h).
+
+**Px2 (labelling done for 2 of 6 files).** The four `Px2_apraxia_*` files contain no marker data (every Px2 marker is NaN for every frame; they also carry a second subject, `Subjectx2`, with different marker names), so labelling crashed on them (`IndexError` in `vote_pieces` on an empty cloud). Dropped from the run. `trial1_handsonly` and `trial1_hoi` are labelled; the filler and gap fill are running (`logs/px2b.log`).
+
+### 2026-12-20: full pipeline on Px2
+
+`run_fullset.py --sessions-from-files --participants Px2 --trials Px2_trial1_handsonly,Px2_trial1_hoi --static-map Px2=<raw static> --offset-only Px2=Palm1 --out-root results/soma/fullset_px2` (log `logs/px2_full.log`, 3.5 h on a shared GPU). The `static` stage was **not** used: relabelling Px2's static with the P10 model dropped Palm1 entirely and Ring2 in 19% of frames (kept in `fullset_px2/Px2/static_relabelled_bad/`), while the Vicon labels on that static were checked by eye. The raw static was written to `static/soma_labelled.csv` and the run restarted at `calibrate`; the static surface-fit gate was run by hand on it: 6.0 mm (gate 8 mm; Palm1 19 mm, Pinky1/2 11 mm).
+
+| Trial | Frames | Fit, all / fingers (mm) | ok / review / unreliable | Flag cause: label / fit |
+|---|---|---|---|---|
+| trial1_handsonly | 62,537 | 9.0 / 9.9 | 56.0 / 19.9 / 24.1 % | 26.1 / 3.5 % |
+| trial1_hoi | 47,832 | 9.8 / 10.3 | 42.3 / 25.5 / 32.3 % | 46.1 / 19.5 % |
+
+The labeller agrees with Vicon's labels on 32% of hands-only points (same as the minimal run's labeller); no reviewed Px2 frames exist, so neither is scored. Views: `results/soma/mesh/Px2/`, copied with angles/flags/labels to `soma_transfer/results/soma/Px2/`.
