@@ -10,7 +10,8 @@ before and after the gap where marker and triplet were all seen, blended linearl
 in the same layout, a JSON report and an .npz of what was filled.
 
 With --filler (scripts/soma_all/train_filler.py) the longer gaps are filled by the learned filler instead: the marker
-predicted from the other markers seen in each frame, shifted to meet its observed position at both gap edges.
+predicted from the other markers seen in each frame, shifted to meet its observed position at both gap edges; a
+marker never seen in the recording is then filled too (unshifted), e.g. one missing from a whole static.
 """
 import argparse, json, sys
 from itertools import combinations
@@ -96,7 +97,7 @@ for m, nm in enumerate(names):
     cnt = dict(gaps=int(len(starts)), missing=int(miss.sum()), spline=0, rigid=0, learned=0, left=0)
     for s, e in zip(starts, ends):
         L = e - s
-        if L > a.max_gap or (s == 0 and e == T):
+        if L > a.max_gap or (s == 0 and e == T and not a.filler):           # never seen: only the filler needs no edge
             cnt["left"] += L
             continue
         if L <= a.spline and 0 < s and e < T:
@@ -109,7 +110,7 @@ for m, nm in enumerate(names):
                 continue
         if a.filler:
             edges = [t for t in (s - 1, e) if 0 <= t < T]
-            P = learned(m, np.r_[s:e, edges])
+            P = learned(m, np.r_[s:e, np.array(edges, int)])
             off = {t: X[t, m] - p for t, p in zip(edges, P[L:]) if np.isfinite(p).all()}
             w = (np.arange(s, e) - (s - 1)) / (e - s + 1)
             if len(off) == 2:

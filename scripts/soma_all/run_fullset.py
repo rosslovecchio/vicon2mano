@@ -383,6 +383,8 @@ def do_participant(R: Run, p: str, sessions: dict[str, str]):
         if not static_use.exists() or a.force:
             n = make_pseudo_static(static, pseudo, static_use)
             R.note(p, "static", "window", "ok", detail=f"{n} frames {pseudo} of {static.name}")
+    elif a.static_vicon_labels:
+        pass                                              # Vicon's labels on the static, used as they are
     elif "static" in stages and not is_base:
         sl, sa = pout / "static/soma_labelled.csv", pout / "static/labels.npz"
         ok, _ = step(R, p, "static", "relabel",
@@ -581,6 +583,9 @@ def main():
     ap.add_argument("--relabel-model", default="",
                     help="P3=results/soma/models/labeler_P3.pt,... relabel that participant's static with "
                          "their own model instead of the base one (a second round)")
+    ap.add_argument("--static-vicon-labels", action="store_true",
+                    help="use the statics' own (Vicon) labels instead of relabelling them with the base model, "
+                         "which can drop markers placed unlike the base subject's (Px2 Palm1, Px11 Thumb1/Pinky2)")
     ap.add_argument("--offset-only", default="",
                     help="P3=Palm1,P1=Palm1+Palm2 ... markers not fitted in calibration, offset recorded only")
     ap.add_argument("--max-beta", type=float, default=3.0, help="flag a static whose fitted |beta| exceeds this")

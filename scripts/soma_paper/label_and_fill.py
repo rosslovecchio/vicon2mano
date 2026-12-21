@@ -39,6 +39,8 @@ def main():
     ap.add_argument("--steps", type=int, default=10000, help="labeller training steps")
     ap.add_argument("--filler-steps", type=int, default=20000)
     ap.add_argument("--holdout", default=None, help="trial (file stem) left out of the held-out filler check; default last")
+    ap.add_argument("--offset-only", default=None, help="markers placed differently from the base subject: not fitted, "
+                    "their offset is recorded from the static (calibrate_static.py --offset-only)")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     p, out = a.participant, REPO / a.out / a.participant
@@ -83,7 +85,8 @@ def main():
         return text
 
     cal = atomic("calibrate", lib, [S + "calibrate_static.py", "--participant", p, "--static", a.static,
-                                    "--base-library", a.base_library, "--out", "OUT"])
+                                    "--base-library", a.base_library, "--out", "OUT"]
+                 + (["--offset-only", a.offset_only] if a.offset_only else []))
     first = next(iter(trials.values()))
     atomic("train", model, [S + "train.py", "--library", lib, "--steps", a.steps, "--out", "OUT",
                             "--monitor-raw", first, "--monitor-truth", first, "--monitor-name", "VICON"])
