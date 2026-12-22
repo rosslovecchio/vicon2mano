@@ -1180,7 +1180,7 @@ Split the Px/Pxh exports into one 22-marker CSV per physical hand, for SOMA.
 - `marker_sets(names: list[str]) -> dict[str, list[int]]` â€” {'<subject>:<Left|Right|->': column index per MARKERS name} for every complete set.
 - `segments(h: np.ndarray, jump_mm: float) -> np.ndarray` â€” (T,) segment id per frame of one marker set (-1 not seen); a new segment starts after a gap or where most markers seen in both frames jump > jump_mm.
 - `side_score(net, n_points: int, h: np.ndarray, jump_mm: float, min_points: int, name_side: int, dev: str) -> np.ndarray` â€” (T,) +1 right hand, -1 left, 0 not seen/undecided: per track segment, SOMA confidence on the cloud as is vs mirrored; ``name_side`` where it cannot tell.
-- `split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str, by_name: bool=False)` â€” {'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set; by_name: sided sets go by name.
+- `split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str, by_name: bool=False, one_hand: int=0)` â€” {'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set; by_name: sided sets go by name; one_hand (+1 R, -1 L): the participant has only that hand, so unsided sets go to it.
 - `main()` â€” (no docstring)
 
 ### `scripts/soma_all/static_final_fit.py`
@@ -1307,7 +1307,7 @@ Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
 - `project(A, mu, sd, V, k)` â€” Scores (NT, k) and VAF of one repetition on the first k synergies.
 - `boot_ci(x, n=2000, seed=0)` â€” Bootstrap 95% CI of the mean of x (NaNs dropped).
 - `mixed_model(df: pd.DataFrame, y: str, context: bool=True) -> pd.DataFrame` â€” Fixed effects of y ~ group (x context) with crossed random effects: participant intercept (and context slope), action intercept. Control and object are the reference levels.
-- `emg_coupling(reps: list[dict], q: int=3) -> None` â€” Per repetition with EMG, correlation between its extensor/flexor envelopes and their prediction from synergy scores (PC1-q and |d/dt|) by a ridge map fitted on (a) the participant's other repetitions (emg_r_self) and (b) other controls' (emg_r_ctrl). Writes into the dicts. (Per-rep R^2 has a heav...
+- `emg_coupling(reps: list[dict], q: int=8) -> None` â€” Per repetition with EMG, correlation between its extensor/flexor envelopes and their prediction from synergy scores (PC1-q and |d/dt|) by a ridge map fitted on (a) the participant's other repetitions (emg_r_self) and (b) other controls' (emg_r_ctrl). Writes into the dicts. (Per-rep R^2 has a heav...
 - `context_timing(reps: list[dict], q: int=3) -> pd.DataFrame` â€” Per participant x matched action: DTW warp and shape similarity (mean r over PC1-q, before and after DTW) between repetition pairs within one condition vs across pantomime/object.
 - `main()` â€” (no docstring)
 - `make_figures(out, heldout, ev, V, k, names, res, part, reps, aset, vaf_target)` â€” (no docstring)

@@ -17,7 +17,8 @@ of its markers moving > --jump-mm in one frame), and each segment takes the
 sign of its summed confidence difference over frames with >= --min-points
 markers (fewer carry no handedness). A segment with no such frame falls back to
 the set's name (``_Left``/``_Right``), or is dropped if unsided. If two sets land on the same hand in
-a frame, the one with more markers wins (counted in the report). Statics are routed by the set's name when it has
+a frame, the one with more markers wins (counted in the report). --one-hand sends every unsided set of a
+participant recorded with one hand only (Px3/4/5/7/8, left) to that hand. Statics are routed by the set's name when it has
 one: a still, flat hand is too mirror-symmetric to tell, and both sets of a two-hand static landed on one hand
 (Px16/17/19, Pxh1/5/7/8/9/10/12/14 each lost a hand that way).
 
@@ -29,6 +30,7 @@ not seen), so the L and R files of one trial line up.
     python scripts/soma_all/split_hands.py                 # every Px*/Pxh*
     python scripts/soma_all/split_hands.py --participants Px12,Pxh1
     python scripts/soma_all/split_hands.py --participants Px16 --files static --force   # redo the static only
+    python scripts/soma_all/split_hands.py --participants Px3,Px4,Px5,Px7,Px8 --one-hand Px3=L,Px4=L,Px5=L,Px7=L,Px8=L --force
 
 Out: <out>/<P>_L/<stem>.csv, <out>/<P>_R/<stem>.csv, <out>/split_report.csv.
 """
@@ -98,8 +100,10 @@ def side_score(net, n_points: int, h: np.ndarray, jump_mm: float, min_points: in
     return out
 
 
-def split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str, by_name: bool = False):
-    """{'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set; by_name: sided sets go by name."""
+def split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str, by_name: bool = False,
+               one_hand: int = 0):
+    """{'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set; by_name: sided sets go by name;
+    one_hand (+1 R, -1 L): the participant has only that hand, so unsided sets go to it."""
     X, names = load_csv(str(path))[:2]
     T = len(X)
     out = {s: np.full((T, 22, 3), np.nan) for s in "LR"}
@@ -109,7 +113,9 @@ def split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, 
         h = X[:, cols].astype(np.float64)
         n_seen = np.isfinite(h).all(-1).sum(-1)
         side = {"Left": -1, "Right": 1}.get(key.rsplit(":", 1)[1], 0)
-        c = (np.where(n_seen > 0, side, 0) if by_name and side
+        if not side and one_hand:
+            side = one_hand
+        c = (np.where(n_seen > 0, side, 0) if side and (by_name or side == one_hand)
              else side_score(net, n_points, h, jump_mm, min_points, side, dev))
         row = dict(set=key, frames_R=int((c > 0).sum()), frames_L=int((c < 0).sum()), conflicts=0)
         for side, sign in (("R", 1), ("L", -1)):
@@ -136,9 +142,12 @@ def main():
     ap.add_argument("--min-frames", type=int, default=200,
                     help="skip a hand with fewer frames of >= --min-points markers (Nexus exports only "
                          "labelled points, so a mostly unlabelled trial has no cloud to label)")
+    ap.add_argument("--one-hand", default="", help="P=L|R,... participants recorded with one hand only: "
+                    "their unsided marker sets all go to that hand")
     ap.add_argument("--files", default="", help="only exports whose name contains this (case-insensitive)")
     ap.add_argument("--force", action="store_true", help="overwrite existing outputs (the report is appended to)")
     a = ap.parse_args()
+    one = dict(kv.split("=") for kv in a.one_hand.split(",") if kv)
     out = Path(a.out)
     import torch
     from vicon2mano.strategies.soma.infer import load_model
@@ -163,7 +172,8 @@ def main():
                 base = dict(participant=p, file=f.name)
                 try:
                     hands, rows = split_file(f, a.jump_mm, a.min_points, net, n_points, dev,
-                                             by_name="static" in f.stem.lower())
+                                             by_name="static" in f.stem.lower(),
+                                             one_hand={"L": -1, "R": 1}.get(one.get(p), 0))
                 except Exception as e:                       # empty / truncated export
                     w.writerow(dict(base, note=f"unreadable: {type(e).__name__} {e}"[:200]))
                     continue
