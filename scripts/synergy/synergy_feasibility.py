@@ -26,10 +26,14 @@ Steps
      weighting (share of squared score per PC), temporal similarity of PC score time courses to
      the control template of the same action and condition (controls: leave-self-out), before
      and after DTW of PC1-3 onto it, and the DTW warp size (timing departure from controls).
+     Within participants, on matched actions: DTW warp and shape similarity between repetition
+     pairs across pantomime/object minus those within one condition (context effect on timing
+     and shape beyond repetition-to-repetition variability).
      Group x condition summaries use the actions done in both conditions, or every action
      with --all-actions.
   5. Mixed model per outcome (VAF at k=3, PC1 share, DTW warp): group x context, random participant
-     intercept and context slope, random action intercept.
+     intercept and context slope, random action intercept; within-participant outcomes: group,
+     random participant and action intercepts.
 
     python scripts/synergy/synergy_feasibility.py            # -> results/synergy/
 """
@@ -233,14 +237,18 @@ def boot_ci(x, n=2000, seed=0):
     return np.percentile(b, 2.5), np.percentile(b, 97.5)
 
 
-def mixed_model(rep_df: pd.DataFrame, y: str) -> pd.DataFrame:
-    """Fixed effects of y ~ group x context with crossed random effects: participant intercept and
-    context slope, action intercept. Repetition-level data; Control and object are the reference."""
+def mixed_model(df: pd.DataFrame, y: str, context: bool = True) -> pd.DataFrame:
+    """Fixed effects of y ~ group (x context) with crossed random effects: participant intercept
+    (and context slope), action intercept. Control and object are the reference levels."""
     import statsmodels.formula.api as smf
-    d = rep_df.dropna(subset=[y]).assign(one=1, pantomime=lambda x: (x.cond == "pantomime").astype(float))
-    m = smf.mixedlm(f"{y} ~ C(group, Treatment('Control')) * pantomime", d, groups="one", re_formula="0",
-                    vc_formula={"P": "0+C(P)", "P_context": "0+C(P):pantomime", "action": "0+C(action)"}
-                    ).fit(reml=True)
+    d = df.dropna(subset=[y]).assign(one=1)
+    vc = {"P": "0+C(P)", "action": "0+C(action)"}
+    rhs = "C(group, Treatment('Control'))"
+    if context:
+        d["pantomime"] = (d.cond == "pantomime").astype(float)
+        vc["P_context"] = "0+C(P):pantomime"
+        rhs += " * pantomime"
+    m = smf.mixedlm(f"{y} ~ {rhs}", d, groups="one", re_formula="0", vc_formula=vc).fit(reml=True)
     ci = m.conf_int()
     return pd.DataFrame({"outcome": y, "term": [t.replace("C(group, Treatment('Control'))", "group")
                                                 for t in m.fe_params.index],
@@ -248,6 +256,31 @@ def mixed_model(rep_df: pd.DataFrame, y: str) -> pd.DataFrame:
                          "ci_hi": ci.loc[m.fe_params.index, 1].values,
                          "p": m.pvalues[m.fe_params.index].values, "n_reps": len(d),
                          "converged": m.converged})
+
+
+def context_timing(reps: list[dict], q: int = 3) -> pd.DataFrame:
+    """Per participant x matched action: DTW warp and shape similarity (mean r over PC1-q, before and
+    after DTW) between repetition pairs within one condition vs across pantomime/object."""
+    by = {}
+    for r in reps:
+        if r["action"] in MATCHED:
+            by.setdefault((r["group"], r["P"], r["action"]), []).append(r)
+    rows = []
+    for (g, P, act), rs in by.items():
+        acc = {"within": [], "across": []}
+        for i, x in enumerate(rs):
+            for y in rs[i + 1:]:
+                a, b = x["S"][:, :q], y["S"][:, :q]
+                w, warp = dtw_warp(a, b)
+                acc["within" if x["cond"] == y["cond"] else "across"].append(
+                    (warp, np.mean([np.corrcoef(a[:, c], b[:, c])[0, 1] for c in range(q)]),
+                     np.mean([np.corrcoef(w[:, c], b[:, c])[0, 1] for c in range(q)])))
+        if acc["within"] and acc["across"]:
+            wi, ac = np.mean(acc["within"], 0), np.mean(acc["across"], 0)
+            rows.append(dict(group=g, P=P, action=act, n_reps=len(rs), warp_within=wi[0], warp_across=ac[0],
+                             r_within=wi[1], r_across=ac[1], rdtw_within=wi[2], rdtw_across=ac[2]))
+    d = pd.DataFrame(rows)
+    return d.assign(d_warp=d.warp_across - d.warp_within, d_shape=d.rdtw_within - d.rdtw_across)
 
 
 def main():
@@ -359,9 +392,17 @@ def main():
     print(summ.pivot_table(index=["outcome", "cond"], columns="group", values="mean").round(3).to_string())
     print("\npantomime - object, mean over participants (n):")
     print(diff.groupby("group").agg(["mean", "count"]).round(3).T.to_string())
-    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1", "warp"]])
+    # within-participant: how much more pantomime and object differ than two repetitions of one condition
+    ct = context_timing(reps, min(k, 3))
+    ct.to_csv(out / "within_participant_timing.csv", index=False)
+    pt = ct.groupby(["group", "P"])[["d_warp", "d_shape"]].mean().reset_index()
+    print("\nwithin-participant pantomime vs object (across - within pairs; matched actions):")
+    for (gr, col), x in pt.melt(["group", "P"]).groupby(["group", "variable"]).value:
+        print(f"  {gr:8s} {col:8s} {x.mean():+.3f}  95% CI {np.round(boot_ci(x), 3)}  n={len(x)}")
+    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1", "warp"]]
+                   + [mixed_model(ct, y, context=False) for y in ["d_warp", "d_shape"]])
     mm.to_csv(out / "mixed_model.csv", index=False)
-    print("\nmixed model, y ~ group x context + (1 + context | participant) + (1 | action):")
+    print("\nmixed models, y ~ group [x context] + (1 [+ context] | participant) + (1 | action):")
     print(mm.drop(columns=["n_reps", "converged"]).round(3).to_string(index=False))
     make_figures(out, heldout, ev, V, k, names, res, part, reps, aset, a.vaf)
 

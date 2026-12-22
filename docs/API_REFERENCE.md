@@ -1294,6 +1294,7 @@ Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
 - `weighted_pca(reps)` â€” Balanced weighted PCA: mean, sd, components (rows), eigenvalues.
 - `project(A, mu, sd, V, k)` â€” Scores (NT, k) and VAF of one repetition on the first k synergies.
 - `boot_ci(x, n=2000, seed=0)` â€” Bootstrap 95% CI of the mean of x (NaNs dropped).
-- `mixed_model(rep_df: pd.DataFrame, y: str) -> pd.DataFrame` â€” Fixed effects of y ~ group x context with crossed random effects: participant intercept and context slope, action intercept. Repetition-level data; Control and object are the reference.
+- `mixed_model(df: pd.DataFrame, y: str, context: bool=True) -> pd.DataFrame` â€” Fixed effects of y ~ group (x context) with crossed random effects: participant intercept (and context slope), action intercept. Control and object are the reference levels.
+- `context_timing(reps: list[dict], q: int=3) -> pd.DataFrame` â€” Per participant x matched action: DTW warp and shape similarity (mean r over PC1-q, before and after DTW) between repetition pairs within one condition vs across pantomime/object.
 - `main()` â€” (no docstring)
 - `make_figures(out, heldout, ev, V, k, names, res, part, reps, aset, vaf_target)` â€” (no docstring)

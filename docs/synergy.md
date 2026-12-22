@@ -226,6 +226,37 @@ repetition).
   step for temporal recruitment is a within-participant comparison: the same participant's
   pantomime against their own object use of the same action.
 
+### Within-participant timing: pantomime vs own object use
+
+`context_timing` -> `within_participant_timing.csv`.
+- Per participant x matched action, all repetition pairs are compared. Each pair gets a DTW warp
+  and the shape similarity after warping (mean r over PC1-3).
+- *Within* pairs are from one condition: the repetition-to-repetition baseline.
+- *Across* pairs are pantomime vs object.
+- Outcomes: `d_warp` = across - within warp. `d_shape` = within - across similarity.
+
+**Coverage is thin.** 17 participant x action units, mostly sprinkling salt. Controls 5, apraxic 6,
+paretic 1 (Px7).
+
+Participant means with bootstrap 95% CIs:
+
+| | d_shape | d_warp |
+|---|---|---|
+| Controls | +0.41 [0.06, 0.76] | -0.016 [-0.030, -0.003] |
+| Apraxic | +0.25 [0.06, 0.44] | -0.009 [-0.023, 0.005] |
+| Paretic (Px7) | +0.01 | +0.002 |
+
+- Controls' shape similarity: within about 0.55, across about 0.15.
+- Mixed model (group + participant and action intercepts), apraxic vs control: d_shape -0.16,
+  p=.44; d_warp +0.008, p=.42.
+- **Context changes the shape of synergy use, not its timing.** A participant's pantomime and
+  object repetitions differ much more in shape than two repetitions of one condition.
+- **Apraxic patients show a smaller shape change.** The direction is the same as the matched-action
+  VAF effect, but it is not significant at this n.
+- **Warp size is confounded with shape** (r=-0.39). When two time courses differ in shape, DTW
+  finds less consistent shift, so across pairs warp *less*. Read `d_warp` only together with
+  `d_shape`.
+
 ## What to fix before the real analysis
 
 1. **Severity.** Every patient is apraxic, so apraxia test scores as a continuous predictor would
@@ -238,6 +269,6 @@ repetition).
      not more measured information.
 3. **Matched actions.** Salt alone carries the matched design. The alternative is to compare
    conditions over all actions (the PCA already pools them), giving up exact action matching.
-4. **Temporal analysis.** Neither peak alignment nor DTW (below) makes the group template a
-   strong reference. Compare each participant's pantomime with their own object use instead.
+4. **Temporal analysis.** The within-participant comparison (below) works, but it rests on
+   sprinkling salt. More matched object trials are what it needs.
 5. **Mixed model.** Done; see below. Next: use apraxia severity as a continuous predictor.
