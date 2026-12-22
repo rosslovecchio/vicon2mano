@@ -34,6 +34,10 @@ Steps
   5. Mixed model per outcome (VAF at k=3, PC1 share, DTW warp): group x context, random participant
      intercept and context slope, random action intercept; within-participant outcomes: group,
      random participant and action intercepts.
+  6. HD-EMG link: left forearm extensor/flexor grid envelopes (EMG study's synced_emg; sessions
+     with mean sync error > 50 ms dropped) predicted from PC1-3 scores and their rates of change
+     by a ridge map fitted on the participant's other repetitions or on other controls; per
+     repetition, the prediction-observation correlation enters the mixed model.
 
     python scripts/synergy/synergy_feasibility.py            # -> results/synergy/
 """
@@ -41,6 +45,7 @@ Steps
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -145,10 +150,32 @@ def time_base(n: int, landmark: int | None) -> np.ndarray:
     return np.r_[np.linspace(0, landmark, NT // 2, endpoint=False), np.linspace(landmark, n - 1, NT - NT // 2)]
 
 
-def load_reps(P: str, min_valid: float, align: str = "linear") -> tuple[list[dict], np.ndarray]:
+EMG_SYNC_MAX_MS = 50          # drop EMG from sessions whose mean sync error exceeds this
+
+
+def load_emg(session: Path) -> np.ndarray | None:
+    """(T, 2) left extensor/flexor RMS envelopes per Vicon frame (2 kHz averaged over each 10-sample
+    frame), from the EMG study's synced_emg; None if missing or the sync is poor. Tracks follow
+    the participant's emg_track_map (it is stored in only some of their sessions), else 1/5."""
+    meta = session / "sync_meta.json"
+    if not meta.exists() or json.loads(meta.read_text()).get("mean_error_ms", 0) > EMG_SYNC_MAX_MS:
+        return None
+    maps = [json.loads(m.read_text()).get("emg_track_map") for m in session.parent.glob("*/sync_meta.json")]
+    tm = next((m for m in maps if m), {"ext_left": 1, "flex_left": 5})
+    f = [session / "synced_emg" / f"track{tm[k]}_rms_synced.npy" for k in ("ext_left", "flex_left")]
+    if not all(x.exists() for x in f):
+        return None
+    E = [np.load(x) for x in f]
+    n = min(len(e) for e in E) // 10
+    return np.stack([e[:n * 10].reshape(n, 10).mean(1) for e in E], 1)
+
+
+def load_reps(P: str, min_valid: float, align: str = "linear", emg_lag: int = 0) -> tuple[list[dict], np.ndarray]:
     """Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid
     fractions of every labelled repetition (kept or not), for the availability report.
-    align: linear, peak (the label's Peak_Frame) or speed (peak palm speed) at mid-repetition."""
+    align: linear, peak (the label's Peak_Frame) or speed (peak palm speed) at mid-repetition.
+    Each repetition also carries "E": log left-forearm EMG envelopes (NT, 2) taken emg_lag frames
+    earlier than the movement (electromechanical delay), or None where no EMG covers it."""
     reps, avail = [], []
     for cond, pairs in find_trials(P).items():
         for td, lab in pairs:
@@ -162,6 +189,7 @@ def load_reps(P: str, min_valid: float, align: str = "linear") -> tuple[list[dic
             ok = np.stack([good[:, d].all(1) for d in deps], 1) & np.isfinite(A)   # (T, 12)
             sp = np.linalg.norm(np.gradient(np.nanmean(X[:, 4:7], 1), axis=0), axis=1)
             sp = np.convolve(np.nan_to_num(sp), np.ones(20) / 20, "same")         # 0.1 s smoothing
+            emg = load_emg(lab.parents[2])
             L = pd.read_csv(lab)
             for _, r in L.iterrows():
                 mt = re.match(r"(.*) \(Left\)$", str(r.Gesture))
@@ -180,8 +208,13 @@ def load_reps(P: str, min_valid: float, align: str = "linear") -> tuple[list[dic
                       "peak": None if pd.isna(r.Peak_Frame) else int(r.Peak_Frame) - 1 - s}[align]
                 tn = time_base(e - s, lm)
                 seg = np.stack([np.interp(tn, t, seg[:, j]) for j in range(seg.shape[1])], 1)
+                Ee = None
+                if emg is not None and s - emg_lag >= 0 and e - emg_lag <= len(emg):
+                    w = np.log(emg[s - emg_lag:e - emg_lag])
+                    Ee = np.stack([np.interp(tn, t, w[:, j]) for j in range(2)], 1)
+                    Ee = Ee if np.isfinite(Ee).all() else None             # log(0) where a track drops out
                 reps.append(dict(P=P, cond=cond, action=mt.group(1), rep=int(r.Repetition),
-                                 valid=v.mean(), A=seg))
+                                 valid=v.mean(), A=seg, E=Ee))
     return reps, avail
 
 
@@ -258,6 +291,33 @@ def mixed_model(df: pd.DataFrame, y: str, context: bool = True) -> pd.DataFrame:
                          "converged": m.converged})
 
 
+def _emg_features(S: np.ndarray) -> np.ndarray:
+    """Synergy scores and their absolute rates of change, plus an intercept column."""
+    return np.c_[S, np.abs(np.gradient(S, axis=0)) * NT, np.ones(len(S))]
+
+
+def _ridge(X: list, Y: list, alpha: float = 1.0) -> np.ndarray:
+    X, Y = np.concatenate(X), np.concatenate(Y)
+    return np.linalg.solve(X.T @ X + alpha * np.eye(X.shape[1]), X.T @ Y)
+
+
+def emg_coupling(reps: list[dict], q: int = 3) -> None:
+    """Per repetition with EMG, correlation between its extensor/flexor envelopes and their
+    prediction from synergy scores (PC1-q and |d/dt|) by a ridge map fitted on (a) the
+    participant's other repetitions (emg_r_self) and (b) other controls' (emg_r_ctrl).
+    Writes into the dicts. (Per-rep R^2 has a heavy left tail, which breaks the mixed model.)"""
+    have = [r for r in reps if r.get("E") is not None]
+    ctrl = [r for r in have if r["group"] == "Control"]
+    feats = {id(r): _emg_features(r["S"][:, :q]) for r in have}
+    fit = lambda B, r: np.mean([np.corrcoef(r["E"][:, c], (feats[id(r)] @ B)[:, c])[0, 1] for c in range(2)])
+    for r in have:
+        own = [x for x in have if x["P"] == r["P"] and x is not r]
+        if len(own) >= 5:
+            r["emg_r_self"] = fit(_ridge([feats[id(x)] for x in own], [x["E"] for x in own]), r)
+        pool = [x for x in ctrl if x["P"] != r["P"]]
+        r["emg_r_ctrl"] = fit(_ridge([feats[id(x)] for x in pool], [x["E"] for x in pool]), r)
+
+
 def context_timing(reps: list[dict], q: int = 3) -> pd.DataFrame:
     """Per participant x matched action: DTW warp and shape similarity (mean r over PC1-q, before and
     after DTW) between repetition pairs within one condition vs across pantomime/object."""
@@ -290,6 +350,8 @@ def main():
     ap.add_argument("--align", choices=["linear", "peak", "speed"], default="peak",
                     help="time normalisation: linear, or a landmark at mid-repetition (label "
                          "Peak_Frame, or peak palm speed)")
+    ap.add_argument("--emg-lag-ms", type=float, default=100,
+                    help="EMG is taken this much earlier than the movement")
     ap.add_argument("--all-actions", action="store_true",
                     help="compare conditions over every action, not only those done in both")
     ap.add_argument("--vaf", type=float, default=0.90, help="held-out VAF target for k")
@@ -304,12 +366,16 @@ def main():
     names = hand_angles(np.zeros((1, 22, 3)))[1]
     reps, avail = [], []
     for P in sorted(group, key=lambda p: (p[:3], int(re.sub(r"\D", "", p)))):
-        r, av = load_reps(P, a.min_valid, a.align)
+        r, av = load_reps(P, a.min_valid, a.align, round(a.emg_lag_ms / 5))
         avail += [(P, group[P], *x) for x in av]
         if r:
             mP = np.mean([x["A"].mean(0) for x in r], 0)
+        withE = [x["E"] for x in r if x["E"] is not None]
+        mE, sE = (np.mean(withE, (0, 1)), np.std(withE, (0, 1))) if withE else (0, 1)
         for x in r:
             x["group"], x["A"] = group[P], x["A"] - mP
+            if x["E"] is not None:
+                x["E"] = (x["E"] - mE) / sE                         # per-participant z (units cancel)
         reps += r
         print(f"{P:6s} {group[P]:8s} reps: pant {sum(x['cond']=='pantomime' for x in r):3d}  "
               f"obj {sum(x['cond']=='object' for x in r):3d}", flush=True)
@@ -364,14 +430,15 @@ def main():
         for j in range(q):
             r[f"tsim_PC{j+1}"] = np.corrcoef(r["S"][:, j], tpl[:, j])[0, 1]
             r[f"tsim_dtw_PC{j+1}"] = np.corrcoef(w[:, j], tpl[:, j])[0, 1]
-    res = pd.DataFrame([{kk: v for kk, v in r.items() if kk not in ("A", "S")} for r in reps])
+    emg_coupling(reps, min(k, 3))
+    res = pd.DataFrame([{kk: v for kk, v in r.items() if kk not in ("A", "S", "E")} for r in reps])
     res.to_csv(out / "rep_outcomes.csv", index=False)
 
     # ---- participant-level summaries (matched actions only), group x condition
     m = res if a.all_actions else res[res.action.isin(MATCHED)]
     aset = "all actions" if a.all_actions else "matched actions"
     cols = (["vaf", "vaf_k3"] + [f"w_PC{j+1}" for j in range(k)]
-            + [c for c in res if c.startswith("tsim") or c == "warp"])
+            + [c for c in res if c.startswith(("tsim", "emg_")) or c == "warp"])
     part = m.groupby(["group", "P", "cond"])[cols].mean().reset_index()
     part.to_csv(out / "participant_summary.csv", index=False)
     rows = []
@@ -399,7 +466,7 @@ def main():
     print("\nwithin-participant pantomime vs object (across - within pairs; matched actions):")
     for (gr, col), x in pt.melt(["group", "P"]).groupby(["group", "variable"]).value:
         print(f"  {gr:8s} {col:8s} {x.mean():+.3f}  95% CI {np.round(boot_ci(x), 3)}  n={len(x)}")
-    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1", "warp"]]
+    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1", "warp", "emg_r_self", "emg_r_ctrl"]]
                    + [mixed_model(ct, y, context=False) for y in ["d_warp", "d_shape"]])
     mm.to_csv(out / "mixed_model.csv", index=False)
     print("\nmixed models, y ~ group [x context] + (1 [+ context] | participant) + (1 | action):")

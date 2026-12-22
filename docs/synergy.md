@@ -257,6 +257,68 @@ Participant means with bootstrap 95% CIs:
   finds less consistent shift, so across pairs warp *less*. Read `d_warp` only together with
   `d_shape`.
 
+### Synergy recruitment vs HD-EMG (`emg_coupling`)
+
+**EMG used:** the EMG study's `synced_emg/track*_rms_synced.npy`.
+- Each is the grid-mean RMS envelope at 2 kHz, aligned to synced Vicon frame 1. Each Vicon frame
+  is averaged over its 10 samples, and the log is taken.
+- Left forearm only, as extensor and flexor grids. The 96-channel data is not in the package.
+- **Tracks differ by participant.** The default is extensor = track 1 and flexor = track 5. Px6,
+  Px7, Px8 and Px10 have `emg_track_map` (left = 9/13), but it is stored in only some of their
+  sessions. Activity during left-hand gestures confirms 9/13 in all their sessions, e.g. Px7's
+  object session: 1.23× the session median on 9/13 vs 1.0 on 1/5. `load_emg` therefore takes the
+  map from any of the participant's sessions. (Before this fix, those four participants' EMG was
+  read from the right arm.)
+- **Sync quality varies a lot.** `sync_meta.json` mean error ranges from 0 to 910 ms. EMG from
+  sessions above 50 ms is dropped (`EMG_SYNC_MAX_MS`). That removes 15 sessions, including both
+  of Pxh15's and Pxh6's.
+  - Many fits have only 2 anchor pairs, which gives zero error by construction.
+  - Clock slopes reach ±4–11% (Px4, Px5, Px7, Pxh15). That is implausible for real clock drift,
+    so the EMG study's sync deserves its own check.
+- Envelopes are z-scored per participant and taken 100 ms before the kinematics
+  (`--emg-lag-ms`). Results barely change between 0 and 200 ms.
+
+**Model.**
+- Features: PC1-3 scores, their absolute rates of change, and an intercept.
+- A ridge map predicts the two envelopes over the repetition.
+- Outcome: correlation between predicted and observed envelope, averaged over both grids, per
+  held-out repetition.
+  - `emg_r_self`: map fitted on the participant's other repetitions (needs at least 5).
+  - `emg_r_ctrl`: map fitted on the other controls.
+- Per-rep R² was tried first. It has a heavy left tail (median 0.3, min -5), and the mixed model
+  then failed to converge.
+
+**Coupling is real and repetition-specific.**
+- Participant-level r is about 0.25 in every group.
+- In a leave-one-repetition-out check on 7 participants, the true kinematics give r = 0.25-0.51.
+  Another repetition's kinematics give about 0 (-0.06 to +0.09). The coupling therefore is not
+  just the generic bell shape of a movement.
+- 8 synergies, or the 12 raw angles, predict better than 3 (Pxh1 0.07 -> 0.14 -> 0.18 pooled R²).
+  Much of the EMG-related variance is outside PC1-3.
+
+All actions, participant means with bootstrap 95% CIs (524 repetitions with EMG):
+
+| | object `r_ctrl` | pantomime `r_ctrl` | object `r_self` | pantomime `r_self` |
+|---|---|---|---|---|
+| Controls | 0.21 [0.09, 0.33] n=6 | 0.12 [-0.03, 0.25] n=5 | 0.26 [0.16, 0.37] | 0.24 [0.14, 0.33] |
+| Apraxic | 0.04 [-0.09, 0.15] n=9 | 0.29 [0.11, 0.46] n=5 | 0.21 [0.10, 0.31] | 0.35 [0.21, 0.49] |
+| Paretic | 0.27 [0.19, 0.35] n=6 | 0.18 [-0.13, 0.35] n=3 | 0.26 [0.17, 0.35] | 0.26 [0.07, 0.38] |
+
+Px7: `r_self` 0.29 for object use and 0.38 for pantomime.
+
+**Mixed model** (all actions), apraxic x pantomime:
+- `emg_r_ctrl` +0.27 [-0.02, 0.55], p=.06.
+- `emg_r_self` +0.16, p=.17.
+- Apraxic main effect on `emg_r_ctrl`: -0.13, p=.08.
+
+The control-derived synergy-to-muscle map works worst for apraxic patients' object use. Possible
+readings:
+- In apraxia, object use recruits the forearm muscles differently for the same kinematics.
+- Their object trials differ in grip or load.
+
+This is a hypothesis to test, not a finding. Only 3 controls and 4-5 apraxic patients have EMG
+in both conditions, and on matched actions every interval spans 0.
+
 ## What to fix before the real analysis
 
 1. **Severity.** Every patient is apraxic, so apraxia test scores as a continuous predictor would
@@ -272,3 +334,7 @@ Participant means with bootstrap 95% CIs:
 4. **Temporal analysis.** The within-participant comparison (below) works, but it rests on
    sprinkling salt. More matched object trials are what it needs.
 5. **Mixed model.** Done; see below. Next: use apraxia severity as a continuous predictor.
+6. **EMG.**
+   - The EMG study's Vicon sync needs checking (2-anchor fits, slopes of several percent).
+     Recovering the sessions above 50 ms error would add EMG for Pxh15, Pxh6, Pxh2 and Pxh9.
+   - Per-channel 96-ch envelopes would allow muscle-specific maps instead of grid means.
