@@ -35,7 +35,7 @@ Steps
      intercept and context slope, random action intercept; within-participant outcomes: group,
      random participant and action intercepts.
   6. HD-EMG link: left forearm extensor/flexor grid envelopes (EMG study's synced_emg; sessions
-     with mean sync error > 50 ms dropped) predicted from PC1-3 scores and their rates of change
+     with mean sync error > 50 ms dropped) predicted from the k synergy scores and their rates of change
      by a ridge map fitted on the participant's other repetitions or on other controls; per
      repetition, the prediction-observation correlation enters the mixed model.
 
@@ -301,7 +301,7 @@ def _ridge(X: list, Y: list, alpha: float = 1.0) -> np.ndarray:
     return np.linalg.solve(X.T @ X + alpha * np.eye(X.shape[1]), X.T @ Y)
 
 
-def emg_coupling(reps: list[dict], q: int = 3) -> None:
+def emg_coupling(reps: list[dict], q: int = 8) -> None:
     """Per repetition with EMG, correlation between its extensor/flexor envelopes and their
     prediction from synergy scores (PC1-q and |d/dt|) by a ridge map fitted on (a) the
     participant's other repetitions (emg_r_self) and (b) other controls' (emg_r_ctrl).
@@ -430,7 +430,7 @@ def main():
         for j in range(q):
             r[f"tsim_PC{j+1}"] = np.corrcoef(r["S"][:, j], tpl[:, j])[0, 1]
             r[f"tsim_dtw_PC{j+1}"] = np.corrcoef(w[:, j], tpl[:, j])[0, 1]
-    emg_coupling(reps, min(k, 3))
+    emg_coupling(reps, k)
     res = pd.DataFrame([{kk: v for kk, v in r.items() if kk not in ("A", "S", "E")} for r in reps])
     res.to_csv(out / "rep_outcomes.csv", index=False)
 
