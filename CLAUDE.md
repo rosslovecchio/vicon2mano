@@ -13,7 +13,7 @@ own page rather than one ever-growing log.
 - MANO weights: `../clean_kinematics/mano_v1_2/models/` (sibling repo);
   override with `--mano-dir`
 - Recordings: `C:\Users\RL000009\OneDrive - Vrije Universiteit Brussel\A-Skills\data_June25` — see `vicon2mano/core/dataset.py`
-- Extra runtime deps not in pyproject: `plotly`, `matplotlib`; `pyrealsense2`, `av` for
+- Extra runtime deps not in pyproject: `plotly`, `matplotlib`, `statsmodels` (synergy mixed model); `pyrealsense2`, `av` for
   `scripts/shared/realsense_player.py` (RealSense .bag -> synced MP4 player)
 - Video: `D:\june25_data\<P>\Trial<n>\<cond>\RealSense` (2 cams per trial; the
   OneDrive copy has no `.xcp`, which the sync needs). Cameras run at 60 fps but

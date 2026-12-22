@@ -146,6 +146,30 @@ Context effect, pantomime minus object:
 - **Caveat:** this contrast mixes context with action content. The sets share only 4 of 14/13
   actions, so it needs a (1|action) random effect.
 
+### Mixed model (2026-12-22)
+
+`y ~ group * context + (1 | participant) + (context | participant) + (1 | action)` is fitted on
+repetition-level outcomes, by REML in statsmodels `MixedLM`.
+- The random effects are crossed variance components. The participant intercept and slope are
+  uncorrelated.
+- Reference levels: Control, object use.
+- Written to `mixed_model.csv` in each output folder.
+
+| Term | Matched actions (199 reps): VAF k=3 | Matched: PC1 share | All actions (692 reps): VAF k=3 | All: PC1 share |
+|---|---|---|---|---|
+| Pantomime (controls) | +0.20 [0.10, 0.30] p<.001 | +0.15 [0.04, 0.25] p=.005 | +0.11 [0.06, 0.16] p<.001 | +0.13 [0.06, 0.20] p=.001 |
+| Apraxic x pantomime | -0.10 [-0.24, 0.05] p=.20 | -0.08 [-0.23, 0.07] p=.29 | -0.01 [-0.06, 0.05] p=.83 | -0.00 [-0.10, 0.09] p=.95 |
+| Paretic x pantomime | -0.16 [-0.35, 0.04] p=.12 | -0.10 [-0.29, 0.10] p=.33 | +0.02 [-0.06, 0.10] p=.59 | -0.03 [-0.16, 0.09] p=.60 |
+| Apraxic (object) | +0.05 p=.50 | +0.06 p=.36 | -0.04 p=.31 | -0.04 p=.39 |
+
+- **Context is a robust main effect.** Pantomime is more compressible and leans more on hand
+  closing, in every model.
+- **No group x context interaction anywhere.**
+- **The random context slope matters.** With random intercepts only, the matched-action apraxic
+  interaction came out at -0.11, p=.03. With the slope it is p=.20. Participants differ in their
+  own context effect, so repetitions are not independent evidence of it.
+- **No group main effects either.** Patients' synergies reconstruct as well as controls'.
+
 ## What to fix before the real analysis
 
 1. **Severity.** Every patient is apraxic, so apraxia test scores as a continuous predictor would
@@ -160,5 +184,4 @@ Context effect, pantomime minus object:
    conditions over all actions (the PCA already pools them), giving up exact action matching.
 4. **Temporal analysis.** Align on kinematic landmarks (the label `Peak_Frame`, or a DTW to the
    control template) rather than linear stretching.
-5. **Mixed model.** `outcome ~ group * context + (1|P) + (1|action)` needs `statsmodels`, which is
-   not in `.viconvenv` yet.
+5. **Mixed model.** Done; see below. Next: use apraxia severity as a continuous predictor.

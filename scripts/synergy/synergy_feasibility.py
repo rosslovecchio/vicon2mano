@@ -26,6 +26,8 @@ Steps
      the control template of the same action and condition (controls: leave-self-out).
      Group x condition summaries use the actions done in both conditions, or every action
      with --all-actions.
+  5. Mixed model per outcome (VAF at k=3, PC1 share): group x context, random participant
+     intercept and context slope, random action intercept.
 
     python scripts/synergy/synergy_feasibility.py            # -> results/synergy/
 """
@@ -199,6 +201,23 @@ def boot_ci(x, n=2000, seed=0):
     return np.percentile(b, 2.5), np.percentile(b, 97.5)
 
 
+def mixed_model(rep_df: pd.DataFrame, y: str) -> pd.DataFrame:
+    """Fixed effects of y ~ group x context with crossed random effects: participant intercept and
+    context slope, action intercept. Repetition-level data; Control and object are the reference."""
+    import statsmodels.formula.api as smf
+    d = rep_df.dropna(subset=[y]).assign(one=1, pantomime=lambda x: (x.cond == "pantomime").astype(float))
+    m = smf.mixedlm(f"{y} ~ C(group, Treatment('Control')) * pantomime", d, groups="one", re_formula="0",
+                    vc_formula={"P": "0+C(P)", "P_context": "0+C(P):pantomime", "action": "0+C(action)"}
+                    ).fit(reml=True)
+    ci = m.conf_int()
+    return pd.DataFrame({"outcome": y, "term": [t.replace("C(group, Treatment('Control'))", "group")
+                                                for t in m.fe_params.index],
+                         "coef": m.fe_params.values, "ci_lo": ci.loc[m.fe_params.index, 0].values,
+                         "ci_hi": ci.loc[m.fe_params.index, 1].values,
+                         "p": m.pvalues[m.fe_params.index].values, "n_reps": len(d),
+                         "converged": m.converged})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(REPO / "results/synergy"))
@@ -301,6 +320,10 @@ def main():
     print(summ.pivot_table(index=["outcome", "cond"], columns="group", values="mean").round(3).to_string())
     print("\npantomime - object, mean over participants (n):")
     print(diff.groupby("group").agg(["mean", "count"]).round(3).T.to_string())
+    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1"]])
+    mm.to_csv(out / "mixed_model.csv", index=False)
+    print("\nmixed model, y ~ group x context + (1 + context | participant) + (1 | action):")
+    print(mm.drop(columns=["n_reps", "converged"]).round(3).to_string(index=False))
     make_figures(out, heldout, ev, V, k, names, res, part, reps, aset, a.vaf)
 
 
