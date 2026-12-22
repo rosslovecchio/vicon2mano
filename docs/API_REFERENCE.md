@@ -1288,7 +1288,8 @@ Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
 
 - `hand_angles(X: np.ndarray, forearm: list[int]=(0, 1, 2, 3)) -> tuple[np.ndarray, list[str], list[list[int]]]` â€” (T, 22, 3) right-hand markers -> (T, 12) marker-based angles (deg), names, markers each depends on.
 - `find_trials(P: str) -> dict[str, list[tuple[Path, Path]]]` â€” (pxset trial dir, label csv) pairs per condition for participant P's left hand.
-- `load_reps(P: str, min_valid: float) -> tuple[list[dict], np.ndarray]` â€” Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid fractions of every labelled repetition (kept or not), for the availability report.
+- `time_base(n: int, landmark: int | None) -> np.ndarray` â€” NT sample times over n frames: linear, or piecewise linear with the landmark at NT // 2.
+- `load_reps(P: str, min_valid: float, align: str='linear') -> tuple[list[dict], np.ndarray]` â€” Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid fractions of every labelled repetition (kept or not), for the availability report. align: linear, peak (the label's Peak_Frame) or speed (peak palm speed) at mid-repetition.
 - `weighted_pca(reps)` â€” Balanced weighted PCA: mean, sd, components (rows), eigenvalues.
 - `project(A, mu, sd, V, k)` â€” Scores (NT, k) and VAF of one repetition on the first k synergies.
 - `boot_ci(x, n=2000, seed=0)` â€” Bootstrap 95% CI of the mean of x (NaNs dropped).

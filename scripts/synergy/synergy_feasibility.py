@@ -16,7 +16,8 @@ Steps
      learned fill is drawn from a hand prior and would leak synergy structure into the data.
      Fills of the near-rigid frame markers (palm, MCP, Thumb1, forearm) are accepted.
   2. Every left-hand repetition (label Start..End) where each angle is valid in >= --min-valid
-     of the frames; invalid frames interpolated, resampled to 100 points. Each participant is
+     of the frames; invalid frames interpolated, resampled to 100 points (--align: linearly, or
+     piecewise with a landmark at sample 50). Each participant is
      centred on their own mean posture (marker placement shifts every marker-based angle).
   3. PCA on controls, both conditions, all actions, z-scored with control SDs, weighted so each
      participant and each (condition, action) cell within a participant counts equally.
@@ -132,9 +133,17 @@ def find_trials(P: str) -> dict[str, list[tuple[Path, Path]]]:
     return out
 
 
-def load_reps(P: str, min_valid: float) -> tuple[list[dict], np.ndarray]:
+def time_base(n: int, landmark: int | None) -> np.ndarray:
+    """NT sample times over n frames: linear, or piecewise linear with the landmark at NT // 2."""
+    if landmark is None or not 0 < landmark < n - 1:
+        return np.linspace(0, n - 1, NT)
+    return np.r_[np.linspace(0, landmark, NT // 2, endpoint=False), np.linspace(landmark, n - 1, NT - NT // 2)]
+
+
+def load_reps(P: str, min_valid: float, align: str = "linear") -> tuple[list[dict], np.ndarray]:
     """Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid
-    fractions of every labelled repetition (kept or not), for the availability report."""
+    fractions of every labelled repetition (kept or not), for the availability report.
+    align: linear, peak (the label's Peak_Frame) or speed (peak palm speed) at mid-repetition."""
     reps, avail = [], []
     for cond, pairs in find_trials(P).items():
         for td, lab in pairs:
@@ -145,7 +154,9 @@ def load_reps(P: str, min_valid: float) -> tuple[list[dict], np.ndarray]:
             good[:, ARTIC] &= ~np.isin(how[:, ARTIC], (3, 4))      # observed, spline or rigid fill
             forearm = [i for i in range(4) if (how[:, i] == 0).mean() > 0.5] or [0, 1, 2, 3]
             A, names, deps = hand_angles(X, forearm)
-            ok = np.stack([good[:, d].all(1) for d in deps], 1) & np.isfinite(A)   # (T, 17)
+            ok = np.stack([good[:, d].all(1) for d in deps], 1) & np.isfinite(A)   # (T, 12)
+            sp = np.linalg.norm(np.gradient(np.nanmean(X[:, 4:7], 1), axis=0), axis=1)
+            sp = np.convolve(np.nan_to_num(sp), np.ones(20) / 20, "same")         # 0.1 s smoothing
             L = pd.read_csv(lab)
             for _, r in L.iterrows():
                 mt = re.match(r"(.*) \(Left\)$", str(r.Gesture))
@@ -160,7 +171,9 @@ def load_reps(P: str, min_valid: float) -> tuple[list[dict], np.ndarray]:
                     continue
                 t = np.arange(e - s)
                 seg = np.stack([np.interp(t, t[v[:, j]], seg[v[:, j], j]) for j in range(seg.shape[1])], 1)
-                tn = np.linspace(0, e - s - 1, NT)
+                lm = {"linear": None, "speed": int(np.argmax(sp[s:e])),
+                      "peak": None if pd.isna(r.Peak_Frame) else int(r.Peak_Frame) - 1 - s}[align]
+                tn = time_base(e - s, lm)
                 seg = np.stack([np.interp(tn, t, seg[:, j]) for j in range(seg.shape[1])], 1)
                 reps.append(dict(P=P, cond=cond, action=mt.group(1), rep=int(r.Repetition),
                                  valid=v.mean(), A=seg))
@@ -222,6 +235,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(REPO / "results/synergy"))
     ap.add_argument("--min-valid", type=float, default=0.6)
+    ap.add_argument("--align", choices=["linear", "peak", "speed"], default="peak",
+                    help="time normalisation: linear, or a landmark at mid-repetition (label "
+                         "Peak_Frame, or peak palm speed)")
     ap.add_argument("--all-actions", action="store_true",
                     help="compare conditions over every action, not only those done in both")
     ap.add_argument("--vaf", type=float, default=0.90, help="held-out VAF target for k")
@@ -236,7 +252,7 @@ def main():
     names = hand_angles(np.zeros((1, 22, 3)))[1]
     reps, avail = [], []
     for P in sorted(group, key=lambda p: (p[:3], int(re.sub(r"\D", "", p)))):
-        r, av = load_reps(P, a.min_valid)
+        r, av = load_reps(P, a.min_valid, a.align)
         avail += [(P, group[P], *x) for x in av]
         if r:
             mP = np.mean([x["A"].mean(0) for x in r], 0)
