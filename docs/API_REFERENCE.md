@@ -1280,3 +1280,17 @@ Fit weight of gap-filled markers: fit_trials.py at several --w-filled, scored on
 Minimal pipeline: one good static + raw movement trials -> labelled, gap-filled marker CSVs.
 
 - `main()` â€” (no docstring)
+## Scripts: scripts/synergy
+
+### `scripts/synergy/synergy_feasibility.py`
+
+Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
+
+- `hand_angles(X: np.ndarray, forearm: list[int]=(0, 1, 2, 3)) -> tuple[np.ndarray, list[str], list[list[int]]]` â€” (T, 22, 3) right-hand markers -> (T, 12) marker-based angles (deg), names, markers each depends on.
+- `find_trials(P: str) -> dict[str, list[tuple[Path, Path]]]` â€” (pxset trial dir, label csv) pairs per condition for participant P's left hand.
+- `load_reps(P: str, min_valid: float) -> tuple[list[dict], np.ndarray]` â€” Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid fractions of every labelled repetition (kept or not), for the availability report.
+- `weighted_pca(reps)` â€” Balanced weighted PCA: mean, sd, components (rows), eigenvalues.
+- `project(A, mu, sd, V, k)` â€” Scores (NT, k) and VAF of one repetition on the first k synergies.
+- `boot_ci(x, n=2000, seed=0)` â€” Bootstrap 95% CI of the mean of x (NaNs dropped).
+- `main()` â€” (no docstring)
+- `make_figures(out, heldout, ev, V, k, names, res, part, reps, aset, vaf_target)` â€” (no docstring)

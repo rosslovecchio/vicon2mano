@@ -86,6 +86,10 @@ strategy driver just to locate a trial CSV.
 
 Core MANO fitting (not a relabelling strategy): [docs/fitting.md](docs/fitting.md).
 
+**Kinematic synergies** (pantomime vs object use, apraxia; left hand, Px/Pxh): marker-based
+angles + control PCA, segmented by the EMG study's gesture labels. Feasibility results and open
+issues: [docs/synergy.md](docs/synergy.md).
+
 **EMG** (Novecento+ HD-sEMG, 4 x 96-ch grids per trial, `D:\june25_data`):
 `.otb4` reader, per-channel quality report, and the AUX1/Vicon `Sync` pattern
 for aligning with kinematics. See [docs/emg.md](docs/emg.md), and update its

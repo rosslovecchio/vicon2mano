@@ -1,0 +1,164 @@
+# Kinematic synergies: pantomime vs object use (feasibility)
+
+Question (E. Rounis, Dec 2026): does apraxia change the *repertoire* of movement components, or how
+they are *combined* according to action context? Plan: PCA synergies from controls over matched
+pantomime (`Apraxia_transitive`) and object-use (`Apraxia_objects` / `SingleObject`) actions, left
+hand; project patients; compare reconstruction, weighting and temporal recruitment by group x
+context; later relate to EMG.
+
+Script: `scripts/synergy/synergy_feasibility.py` -> `results/synergy/` (CSVs + 4 figures).
+`--all-actions` compares conditions over every action, not just the matched ones; its output
+goes to `results/synergy/all_actions/`. The write-up for E. Rounis is
+`results/synergy/report/index.html`, built from `template.html`.
+
+## Data used
+
+- **Kinematics:** SOMA-labelled, gap-filled hands in `results/soma/pxset/out/<P>_L/` (left hands
+  are mirrored into right-hand coordinates).
+- **Action segmentation:** the EMG study's gesture labels,
+  `ASKILLS/Research stay ICL/data_apraxia/data_submission/<P>/<Session>/synced_vicon/gesture_labels/gesture_labels.csv`.
+  Each row gives gesture, hand ("(Left)"/"(Right)"), repetition, Start and End.
+  - Their frame numbers are **raw Vicon frames**: `trajectories_synced.csv` equals the raw export
+    at offset 0 (checked on Pxh1, Pxh6, Pxh9, Px12 and Px7). It is only truncated to the EMG overlap.
+- **Groups:** `data_submission/groups.csv`, "Included" rows only.
+  - Control: Pxh*, excluding Pxh4 (age 82), Pxh5 and Pxh8 (left-handed), Pxh13 (EMG artefacts).
+  - Apraxic: "Stroke".
+  - Paretic: "Stroke_paretic", i.e. complete right hemiparesis: Px4, 5, 7, 8, 13, 14, 20.
+- **Every patient has apraxia.** `demographics_deidentified.csv` lists IM, or IM+IA, for all of them,
+  so "apraxic" here means apraxic without complete paresis. Px7 (IM+IA, one of the most apraxic) is
+  paretic, which was confirmed on 2026-12-22.
+
+### Matched actions
+
+Number of participants with left-hand labels:
+
+| Action | Pantomime | Object |
+|---|---|---|
+| Sprinkling Salt | 30 | 30 |
+| Cutting with a Knife | 31 | 12 |
+| Cutting with Scissors | 13 | 11 |
+| Combing Hair | 31 | 7 |
+
+No other action is in both sets. "Drinking from a Glass" (pantomime) does not match "Grasping
+Cup" or "Drinking with a Straw" (object).
+
+## Method
+
+1. **12 marker-based angles.**
+   - The angles:
+     - MCP flexion of the four fingers, from the Finger1->Finger2 segment in a palm frame built from
+       Palm1-3 and the MCP markers.
+     - Spread between adjacent fingers.
+     - Thumb abduction and opposition.
+     - Wrist flexion and deviation, against the forearm-marker axis.
+     - Hand roll relative to lab vertical. This is an orientation, not a joint angle; it stands in
+       for pronation/supination.
+   - **Distal flexion is left out.** Marker 3 (the fingertip) has the right value in only 30-55% of
+     labelled repetitions.
+2. **Rules on filled frames.** An angle is invalid in a frame where one of its articulating markers
+   (Finger2, Thumb2) is learned-filled or a dropped jump.
+   - A learned fill is drawn from a hand prior, so it would put synergy structure into the data.
+   - Fills of the near-rigid frame markers are accepted.
+   - A repetition is kept if every angle is valid in at least 60% of its frames. Gaps are then
+     linearly interpolated and the repetition is resampled to 100 points.
+3. **Centring.** Each participant is centred on their own mean posture, because marker placement
+   shifts every marker-based angle.
+4. **Control PCA.**
+   - Data: all left-hand pantomime and object actions, z-scored with control SDs.
+   - Weighting: each participant counts equally, and so does each (condition, action) cell within a
+     participant.
+   - k is chosen by leave-one-control-out held-out VAF.
+5. **Outcomes, per repetition.**
+   - VAF, using a leave-one-out basis for controls.
+   - Weighting: the share of the squared score per PC.
+   - Temporal similarity: Pearson r between a PC score time course and the control template for the
+     same action and condition, leaving the participant out.
+
+## Results (2026-12-22)
+
+### Data that survives
+
+- Repetitions kept: 293 from 10 controls, about 400 from 16 patients.
+- At least one angle is unmeasurable in 20-40% of labelled repetitions, because finger markers are
+  occluded during actions. This hits the old controls and the paretic group hardest.
+- Some participants contribute nothing:
+  - Px3, Px6, Px8, Px10, Px17 and Px21: almost nothing.
+  - Pxh3, Pxh10 and Pxh17: nothing. Their left hand is missing from the split, or not labelled.
+- Matched actions with both conditions (participants per group, Control / Apraxic / Paretic):
+  - Salt: 6 / 7 / 3.
+  - Knife: 3 / 1 / 3.
+  - Scissors and Comb: 0-2 each.
+- **In practice the matched comparison is Sprinkling Salt, plus a little Knife.**
+
+### Synergies
+
+- The structure is not strongly low-dimensional. Held-out control VAF by k:
+
+| k | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| VAF | 0.28 | 0.43 | 0.58 | 0.65 | 0.74 | 0.80 | 0.85 | 0.91 |
+
+  - So 90% VAF needs 8 of the 12 angles.
+  - The spread across controls is wide (shaded band in fig1).
+- The leading components are interpretable:
+  - PC1 (33%): coupled MCP flexion of all four fingers, i.e. whole-hand closing.
+  - PC2: thumb opposition with wrist flexion.
+  - PC3: wrist deviation and hand roll, with ring-pinky spread.
+
+### Group x context
+
+Participant means over matched actions. These are exploratory and the groups are tiny.
+
+- **Reconstruction at k=8** is high everywhere (0.85-0.94), so it cannot separate the groups.
+  - At k=3 controls show a large context effect: pantomime is reconstructed better than object use,
+    +0.21 (bootstrap 95% CI 0.07 to 0.37, n=6).
+  - Apraxic patients: +0.07 (-0.01 to 0.15, n=6).
+  - Paretic patients: -0.02 (n=2).
+- **Weighting.** PC1 (hand closing) takes a larger share in pantomime than in object use:
+  - Controls: +0.17 (0.00 to 0.31).
+  - Apraxic: +0.08 (0.02 to 0.15).
+- **Both results point the same way.** Apraxic patients modulate synergy use *less* with object
+  context than controls, while their synergies themselves are reconstructed about as well.
+  - That fits "combination, not repertoire", but with n=6 vs 6 on about two actions it is a
+    hypothesis, not a finding.
+- **Temporal similarity** to control templates is low even among controls (r of about 0.1-0.3). The
+  time courses are not stereotyped enough, under linear time normalisation of the labelled
+  repetitions, for this to be a sensitive outcome yet.
+
+### All actions (`--all-actions`): the matched-action difference does not hold
+
+Condition comparison over every left-hand action.
+- Participants with both conditions: 7 controls, 8 apraxic, 4 paretic.
+- Repetitions: 293 / 283 / 116.
+
+Context effect, pantomime minus object:
+
+| Group | Reconstruction at k=3 | PC1 share |
+|---|---|---|
+| Controls | +0.09 (0.06 to 0.13) | +0.13 (0.06 to 0.20) |
+| Apraxic | +0.07 (0.00 to 0.12) | +0.14 (0.08 to 0.21) |
+| Paretic | +0.17 (0.07 to 0.32) | +0.13 (0.01 to 0.28) |
+
+- Every group shifts towards hand closing in pantomime. The apraxic effect lies within the control
+  range.
+- The paretic group's larger reconstruction effect is driven by Px13 (+0.39).
+- Patients' k=3 reconstruction is about 0.05-0.07 lower in both conditions.
+- **Caveat:** this contrast mixes context with action content. The sets share only 4 of 14/13
+  actions, so it needs a (1|action) random effect.
+
+## What to fix before the real analysis
+
+1. **Severity.** Every patient is apraxic, so apraxia test scores as a continuous predictor would
+   be more sensitive than group membership. They are not in the de-identified demographics.
+2. **Joint angles.**
+   - Measured distal flexion needs the fingertip markers. Those are occluded during object use, and
+     model-based fills (SOMA learned filler, MANO fit) give the hand prior back in exactly those
+     frames.
+   - A MANO surface fit (`run_fullset.py` fit stage) would give anatomical angles and pronation, but
+     not more measured information.
+3. **Matched actions.** Salt alone carries the matched design. The alternative is to compare
+   conditions over all actions (the PCA already pools them), giving up exact action matching.
+4. **Temporal analysis.** Align on kinematic landmarks (the label `Peak_Frame`, or a DTW to the
+   control template) rather than linear stretching.
+5. **Mixed model.** `outcome ~ group * context + (1|P) + (1|action)` needs `statsmodels`, which is
+   not in `.viconvenv` yet.
