@@ -17,7 +17,9 @@ of its markers moving > --jump-mm in one frame), and each segment takes the
 sign of its summed confidence difference over frames with >= --min-points
 markers (fewer carry no handedness). A segment with no such frame falls back to
 the set's name (``_Left``/``_Right``), or is dropped if unsided. If two sets land on the same hand in
-a frame, the one with more markers wins (counted in the report).
+a frame, the one with more markers wins (counted in the report). Statics are routed by the set's name when it has
+one: a still, flat hand is too mirror-symmetric to tell, and both sets of a two-hand static landed on one hand
+(Px16/17/19, Pxh1/5/7/8/9/10/12/14 each lost a hand that way).
 
 Left hands are mirrored (x -> -x) into right hands, so the right-hand SOMA
 model labels them; mirror the output back to recover lab coordinates. Every
@@ -26,6 +28,7 @@ not seen), so the L and R files of one trial line up.
 
     python scripts/soma_all/split_hands.py                 # every Px*/Pxh*
     python scripts/soma_all/split_hands.py --participants Px12,Pxh1
+    python scripts/soma_all/split_hands.py --participants Px16 --files static --force   # redo the static only
 
 Out: <out>/<P>_L/<stem>.csv, <out>/<P>_R/<stem>.csv, <out>/split_report.csv.
 """
@@ -95,8 +98,8 @@ def side_score(net, n_points: int, h: np.ndarray, jump_mm: float, min_points: in
     return out
 
 
-def split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str):
-    """{'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set."""
+def split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str, by_name: bool = False):
+    """{'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set; by_name: sided sets go by name."""
     X, names = load_csv(str(path))[:2]
     T = len(X)
     out = {s: np.full((T, 22, 3), np.nan) for s in "LR"}
@@ -106,7 +109,8 @@ def split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, 
         h = X[:, cols].astype(np.float64)
         n_seen = np.isfinite(h).all(-1).sum(-1)
         side = {"Left": -1, "Right": 1}.get(key.rsplit(":", 1)[1], 0)
-        c = side_score(net, n_points, h, jump_mm, min_points, side, dev)
+        c = (np.where(n_seen > 0, side, 0) if by_name and side
+             else side_score(net, n_points, h, jump_mm, min_points, side, dev))
         row = dict(set=key, frames_R=int((c > 0).sum()), frames_L=int((c < 0).sum()), conflicts=0)
         for side, sign in (("R", 1), ("L", -1)):
             on = (c == sign) & (n_seen > 0)
@@ -132,7 +136,8 @@ def main():
     ap.add_argument("--min-frames", type=int, default=200,
                     help="skip a hand with fewer frames of >= --min-points markers (Nexus exports only "
                          "labelled points, so a mostly unlabelled trial has no cloud to label)")
-    ap.add_argument("--force", action="store_true")
+    ap.add_argument("--files", default="", help="only exports whose name contains this (case-insensitive)")
+    ap.add_argument("--force", action="store_true", help="overwrite existing outputs (the report is appended to)")
     a = ap.parse_args()
     out = Path(a.out)
     import torch
@@ -145,19 +150,20 @@ def main():
         ps = [p for p in ps if p in a.participants.split(",")]
     report = out / "split_report.csv"
     report.parent.mkdir(parents=True, exist_ok=True)
-    with open(report, "a" if report.exists() and not a.force else "w", newline="", encoding="utf-8") as fr:
+    with open(report, "a", newline="", encoding="utf-8") as fr:
         w = csv.DictWriter(fr, ["participant", "file", "set", "frames_R", "frames_L", "conflicts",
                                 "written_R", "written_L", "note"])
         if fr.tell() == 0:
             w.writeheader()
         for p in ps:
-            for f in sorted((DATA_ROOT / p).glob("*.csv")):
+            for f in sorted(f for f in (DATA_ROOT / p).glob("*.csv") if a.files.lower() in f.name.lower()):
                 dst = {s: out / f"{p}_{s}" / f.name for s in "LR"}
                 if not a.force and any(d.exists() for d in dst.values()):
                     continue
                 base = dict(participant=p, file=f.name)
                 try:
-                    hands, rows = split_file(f, a.jump_mm, a.min_points, net, n_points, dev)
+                    hands, rows = split_file(f, a.jump_mm, a.min_points, net, n_points, dev,
+                                             by_name="static" in f.stem.lower())
                 except Exception as e:                       # empty / truncated export
                     w.writerow(dict(base, note=f"unreadable: {type(e).__name__} {e}"[:200]))
                     continue

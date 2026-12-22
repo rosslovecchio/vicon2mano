@@ -1117,6 +1117,16 @@ Record which version of the fit code a fit started with.
 - `reconstruct(out: Path, participants: list[str])` â€” Provenance for fits that started before anyone recorded it, from file times + git history.
 - `main()` â€” (no docstring)
 
+### `scripts/soma_all/px_player.py`
+
+Skeleton player for the Px exports (no video, no EMG): Vicon raw | SOMA labels | SOMA labels + gap fill.
+
+- `hands_pane(hands: list[tuple], rate: float, title: str) -> dict` â€” One marker pane holding several hands, given as (side, X, labels, status or None); bones stay within a hand.
+- `raw_hands(raw: Path) -> list[tuple]` â€” The raw export as Vicon labelled it, one hand per marker set (subject prefix + Left/Right in the name), names normalised (Px10:Index_Left1 -> Index1).
+- `soma_hand(ho: Path, side: str, filled: bool, T: int) -> tuple | None` â€” (side, X, labels, status) of one hand's SOMA labels or gap-filled labels; left hands mirrored back.
+- `build(p: str, stem: str, raw: Path, out: Path) -> Path | None` â€” Write one trial's three-panel player (stem: run_fullset's trial folder, raw: the export it came from).
+- `main()` â€” (no docstring)
+
 ### `scripts/soma_all/quickstart_synth.py`
 
 Filling-and-fitting smoke test on SYNTHETIC data (a made-up participant generated from MANO alone).
@@ -1170,7 +1180,7 @@ Split the Px/Pxh exports into one 22-marker CSV per physical hand, for SOMA.
 - `marker_sets(names: list[str]) -> dict[str, list[int]]` â€” {'<subject>:<Left|Right|->': column index per MARKERS name} for every complete set.
 - `segments(h: np.ndarray, jump_mm: float) -> np.ndarray` â€” (T,) segment id per frame of one marker set (-1 not seen); a new segment starts after a gap or where most markers seen in both frames jump > jump_mm.
 - `side_score(net, n_points: int, h: np.ndarray, jump_mm: float, min_points: int, name_side: int, dev: str) -> np.ndarray` â€” (T,) +1 right hand, -1 left, 0 not seen/undecided: per track segment, SOMA confidence on the cloud as is vs mirrored; ``name_side`` where it cannot tell.
-- `split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str)` â€” {'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set.
+- `split_file(path: Path, jump_mm: float, min_points: int, net, n_points: int, dev: str, by_name: bool=False)` â€” {'L'|'R': (T, 22, 3)} for one export, plus one report row per marker set; by_name: sided sets go by name.
 - `main()` â€” (no docstring)
 
 ### `scripts/soma_all/static_final_fit.py`
@@ -1280,6 +1290,7 @@ Fit weight of gap-filled markers: fit_trials.py at several --w-filled, scored on
 Minimal pipeline: one good static + raw movement trials -> labelled, gap-filled marker CSVs.
 
 - `main()` â€” (no docstring)
+
 ## Scripts: scripts/synergy
 
 ### `scripts/synergy/synergy_feasibility.py`
