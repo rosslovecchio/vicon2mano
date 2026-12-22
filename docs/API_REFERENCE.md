@@ -1290,6 +1290,7 @@ Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
 - `find_trials(P: str) -> dict[str, list[tuple[Path, Path]]]` â€” (pxset trial dir, label csv) pairs per condition for participant P's left hand.
 - `time_base(n: int, landmark: int | None) -> np.ndarray` â€” NT sample times over n frames: linear, or piecewise linear with the landmark at NT // 2.
 - `load_reps(P: str, min_valid: float, align: str='linear') -> tuple[list[dict], np.ndarray]` â€” Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid fractions of every labelled repetition (kept or not), for the availability report. align: linear, peak (the label's Peak_Frame) or speed (peak palm speed) at mid-repetition.
+- `dtw_warp(x: np.ndarray, ref: np.ndarray, band: int=NT // 10) -> tuple[np.ndarray, float]` â€” Warp x (n, d) onto ref (n, d) by DTW within a Sakoe-Chiba band: the warped x and the mean |path - diagonal| as a fraction of n (0 = same timing as ref).
 - `weighted_pca(reps)` â€” Balanced weighted PCA: mean, sd, components (rows), eigenvalues.
 - `project(A, mu, sd, V, k)` â€” Scores (NT, k) and VAF of one repetition on the first k synergies.
 - `boot_ci(x, n=2000, seed=0)` â€” Bootstrap 95% CI of the mean of x (NaNs dropped).

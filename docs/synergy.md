@@ -197,6 +197,35 @@ Control self-similarity to the leave-out template, pantomime, all actions:
 - Timing stays weak as an outcome (r of about 0.1-0.4, lower for object use). It is not yet usable
   for group comparisons.
 
+### DTW to the control template
+
+PC1-3 scores of each repetition, already peak-aligned, are warped jointly onto the leave-one-out
+control template for the same action and condition (`dtw_warp`, Sakoe-Chiba band +-10% of the
+repetition).
+- Outcomes: `tsim_dtw_PC*` is the similarity after warping. `warp` is the mean |path - diagonal|
+  as a fraction of the repetition.
+- **Warping helps a little.** Control self-similarity, pantomime, all actions:
+
+| | PC1 | PC2 | PC3 |
+|---|---|---|---|
+| Before DTW | 0.29 | 0.21 | 0.26 |
+| After DTW | 0.37 | 0.32 | 0.37 |
+
+  - Object use stays lower: 0.21 / 0.06 / 0.14.
+  - Patients gain about as much as controls.
+- **Warp size shows no effect.** It is about 4-5% of the repetition in every group and condition.
+  The mixed model finds no group, context or interaction effect:
+  - All actions: apraxic x pantomime +0.000, p=.97.
+  - Matched actions: +0.009, p=.42.
+- **The warp depends on the band.** With +-20% it rises to about 8%, and 44% of repetitions
+  exceed 8%. Similarity improves by only +0.03 to +0.05, and the group results are unchanged. So
+  read warp size relative to controls, never as an absolute timing measure.
+- **Shape, not timing.** Even with timing removed, controls match the group template at only
+  r of about 0.2-0.4. Participants differ mainly in the *shape* of their synergy time courses,
+  that is, how they perform an action. A group template is therefore a weak reference. The next
+  step for temporal recruitment is a within-participant comparison: the same participant's
+  pantomime against their own object use of the same action.
+
 ## What to fix before the real analysis
 
 1. **Severity.** Every patient is apraxic, so apraxia test scores as a continuous predictor would
@@ -209,6 +238,6 @@ Control self-similarity to the leave-out template, pantomime, all actions:
      not more measured information.
 3. **Matched actions.** Salt alone carries the matched design. The alternative is to compare
    conditions over all actions (the PCA already pools them), giving up exact action matching.
-4. **Temporal analysis.** Landmark alignment (below) helps only a little. Next, try DTW to the
-   control template, or a landmark that marks the same event in every action.
+4. **Temporal analysis.** Neither peak alignment nor DTW (below) makes the group template a
+   strong reference. Compare each participant's pantomime with their own object use instead.
 5. **Mixed model.** Done; see below. Next: use apraxia severity as a continuous predictor.

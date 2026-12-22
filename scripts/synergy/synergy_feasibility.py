@@ -24,10 +24,11 @@ Steps
      Leave-one-control-out held-out VAF chooses k.
   4. Patients projected on the control synergies. Per repetition: reconstruction VAF, synergy
      weighting (share of squared score per PC), temporal similarity of PC score time courses to
-     the control template of the same action and condition (controls: leave-self-out).
+     the control template of the same action and condition (controls: leave-self-out), before
+     and after DTW of PC1-3 onto it, and the DTW warp size (timing departure from controls).
      Group x condition summaries use the actions done in both conditions, or every action
      with --all-actions.
-  5. Mixed model per outcome (VAF at k=3, PC1 share): group x context, random participant
+  5. Mixed model per outcome (VAF at k=3, PC1 share, DTW warp): group x context, random participant
      intercept and context slope, random action intercept.
 
     python scripts/synergy/synergy_feasibility.py            # -> results/synergy/
@@ -180,6 +181,24 @@ def load_reps(P: str, min_valid: float, align: str = "linear") -> tuple[list[dic
     return reps, avail
 
 
+def dtw_warp(x: np.ndarray, ref: np.ndarray, band: int = NT // 10) -> tuple[np.ndarray, float]:
+    """Warp x (n, d) onto ref (n, d) by DTW within a Sakoe-Chiba band: the warped x and the mean
+    |path - diagonal| as a fraction of n (0 = same timing as ref)."""
+    n = len(ref)
+    c = ((x[:, None] - ref[None]) ** 2).sum(-1)
+    D = np.full((n + 1, n + 1), np.inf); D[0, 0] = 0
+    for i in range(1, n + 1):
+        for j in range(max(1, i - band), min(n, i + band) + 1):
+            D[i, j] = c[i - 1, j - 1] + min(D[i - 1, j - 1], D[i - 1, j], D[i, j - 1])
+    i, j, path = n, n, []
+    while i and j:
+        path.append((i - 1, j - 1))
+        i, j = min(((i - 1, j - 1), (i - 1, j), (i, j - 1)), key=lambda q: D[q])
+    path = np.array(path)
+    w = np.stack([x[path[path[:, 1] == t, 0]].mean(0) for t in range(n)])
+    return w, np.abs(path[:, 0] - path[:, 1]).mean() / n
+
+
 def weighted_pca(reps):
     """Balanced weighted PCA: mean, sd, components (rows), eigenvalues."""
     df = pd.DataFrame([(r["P"], r["cond"], r["action"]) for r in reps], columns=["P", "c", "a"])
@@ -307,15 +326,19 @@ def main():
         if len({x["P"] for x in pool}) < 3:
             continue
         tpl = np.mean([np.mean([x["S"] for x in pool if x["P"] == p], 0) for p in {x["P"] for x in pool}], 0)
-        for j in range(min(k, 3)):
+        q = min(k, 3)
+        w, r["warp"] = dtw_warp(r["S"][:, :q], tpl[:, :q])
+        for j in range(q):
             r[f"tsim_PC{j+1}"] = np.corrcoef(r["S"][:, j], tpl[:, j])[0, 1]
+            r[f"tsim_dtw_PC{j+1}"] = np.corrcoef(w[:, j], tpl[:, j])[0, 1]
     res = pd.DataFrame([{kk: v for kk, v in r.items() if kk not in ("A", "S")} for r in reps])
     res.to_csv(out / "rep_outcomes.csv", index=False)
 
     # ---- participant-level summaries (matched actions only), group x condition
     m = res if a.all_actions else res[res.action.isin(MATCHED)]
     aset = "all actions" if a.all_actions else "matched actions"
-    cols = ["vaf", "vaf_k3"] + [f"w_PC{j+1}" for j in range(k)] + [c for c in res if c.startswith("tsim")]
+    cols = (["vaf", "vaf_k3"] + [f"w_PC{j+1}" for j in range(k)]
+            + [c for c in res if c.startswith("tsim") or c == "warp"])
     part = m.groupby(["group", "P", "cond"])[cols].mean().reset_index()
     part.to_csv(out / "participant_summary.csv", index=False)
     rows = []
@@ -336,7 +359,7 @@ def main():
     print(summ.pivot_table(index=["outcome", "cond"], columns="group", values="mean").round(3).to_string())
     print("\npantomime - object, mean over participants (n):")
     print(diff.groupby("group").agg(["mean", "count"]).round(3).T.to_string())
-    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1"]])
+    mm = pd.concat([mixed_model(m, y) for y in ["vaf_k3", "w_PC1", "warp"]])
     mm.to_csv(out / "mixed_model.csv", index=False)
     print("\nmixed model, y ~ group x context + (1 + context | participant) + (1 | action):")
     print(mm.drop(columns=["n_reps", "converged"]).round(3).to_string(index=False))
