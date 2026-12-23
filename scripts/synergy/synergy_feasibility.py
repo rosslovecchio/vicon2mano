@@ -236,8 +236,9 @@ def dtw_warp(x: np.ndarray, ref: np.ndarray, band: int = NT // 10) -> tuple[np.n
     return w, np.abs(path[:, 0] - path[:, 1]).mean() / n
 
 
-def weighted_pca(reps):
-    """Balanced weighted PCA: mean, sd, components (rows), eigenvalues."""
+def weighted_pca(reps, norm: tuple | None = None):
+    """Balanced weighted PCA: mean, sd, components (rows), eigenvalues. norm=(mu, sd) fixes the
+    standardisation (to compare bases fitted on different groups in one space)."""
     df = pd.DataFrame([(r["P"], r["cond"], r["action"]) for r in reps], columns=["P", "c", "a"])
     ncell = df.groupby(["P", "c", "a"]).size()
     nc_p = df.groupby("P")[["c", "a"]].apply(lambda d: len(d.drop_duplicates()))
@@ -245,6 +246,8 @@ def weighted_pca(reps):
     Y = np.concatenate([r["A"] for r in reps]); W = np.repeat(w, NT) / NT
     mu = (W[:, None] * Y).sum(0) / W.sum()
     sd = np.sqrt((W[:, None] * (Y - mu) ** 2).sum(0) / W.sum())
+    if norm is not None:
+        mu, sd = norm
     Z = (Y - mu) / sd
     Cv = (W[:, None] * Z).T @ Z / W.sum()
     ev, V = np.linalg.eigh(Cv)
@@ -343,6 +346,37 @@ def context_timing(reps: list[dict], q: int = 3) -> pd.DataFrame:
     return d.assign(d_warp=d.warp_across - d.warp_within, d_shape=d.rdtw_within - d.rdtw_across)
 
 
+def read_groups() -> dict[str, str]:
+    """Included participants -> Control / Apraxic (stroke) / Paretic (stroke, paretic right hand)."""
+    g = pd.read_csv(LABELS / "groups.csv", encoding="utf-8-sig")
+    g = g[g.iloc[:, -1].astype(str).str.startswith("Included")]
+    return {p: ("Control" if str(x).startswith("Control") else "Apraxic" if x == "Stroke" else "Paretic")
+            for p, x in zip(g["Participant ID"], g["Group"])}
+
+
+def load_all(min_valid: float = 0.6, align: str = "peak", emg_lag_ms: float = 100) -> tuple[list[dict], list[str], list]:
+    """Every included participant's left-hand repetitions (load_reps), each centred on the
+    participant's mean posture and its EMG z-scored per participant; angle names; availability rows."""
+    group = read_groups()
+    names = hand_angles(np.zeros((1, 22, 3)))[1]
+    reps, avail = [], []
+    for P in sorted(group, key=lambda p: (p[:3], int(re.sub(r"\D", "", p)))):
+        r, av = load_reps(P, min_valid, align, round(emg_lag_ms / 5))
+        avail += [(P, group[P], *x) for x in av]
+        if r:
+            mP = np.mean([x["A"].mean(0) for x in r], 0)
+        withE = [x["E"] for x in r if x["E"] is not None]
+        mE, sE = (np.mean(withE, (0, 1)), np.std(withE, (0, 1))) if withE else (0, 1)
+        for x in r:
+            x["group"], x["A"] = group[P], x["A"] - mP
+            if x["E"] is not None:
+                x["E"] = (x["E"] - mE) / sE                         # per-participant z (units cancel)
+        reps += r
+        print(f"{P:6s} {group[P]:8s} reps: pant {sum(x['cond']=='pantomime' for x in r):3d}  "
+              f"obj {sum(x['cond']=='object' for x in r):3d}", flush=True)
+    return reps, names, avail
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default=str(REPO / "results/synergy"))
@@ -358,27 +392,7 @@ def main():
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
-    g = pd.read_csv(LABELS / "groups.csv", encoding="utf-8-sig")
-    g = g[g.iloc[:, -1].astype(str).str.startswith("Included")]
-    group = {p: ("Control" if str(x).startswith("Control") else "Apraxic" if x == "Stroke" else "Paretic")
-             for p, x in zip(g["Participant ID"], g["Group"])}
-
-    names = hand_angles(np.zeros((1, 22, 3)))[1]
-    reps, avail = [], []
-    for P in sorted(group, key=lambda p: (p[:3], int(re.sub(r"\D", "", p)))):
-        r, av = load_reps(P, a.min_valid, a.align, round(a.emg_lag_ms / 5))
-        avail += [(P, group[P], *x) for x in av]
-        if r:
-            mP = np.mean([x["A"].mean(0) for x in r], 0)
-        withE = [x["E"] for x in r if x["E"] is not None]
-        mE, sE = (np.mean(withE, (0, 1)), np.std(withE, (0, 1))) if withE else (0, 1)
-        for x in r:
-            x["group"], x["A"] = group[P], x["A"] - mP
-            if x["E"] is not None:
-                x["E"] = (x["E"] - mE) / sE                         # per-participant z (units cancel)
-        reps += r
-        print(f"{P:6s} {group[P]:8s} reps: pant {sum(x['cond']=='pantomime' for x in r):3d}  "
-              f"obj {sum(x['cond']=='object' for x in r):3d}", flush=True)
+    reps, names, avail = load_all(a.min_valid, a.align, a.emg_lag_ms)
     av = pd.DataFrame(avail, columns=["P", "group", "cond", "action"] + names)
     av.to_csv(out / "angle_availability.csv", index=False)
     print("\nshare of labelled left reps where each angle is >= min-valid measured:")

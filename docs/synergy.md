@@ -77,7 +77,17 @@ Cup" or "Drinking with a Straw" (object).
 ## Results (2026-12-22, final pxset run)
 
 Rerun after the pxset rebuild of 2026-12-22, which added Px17, Pxh3 and Pxh17 and redid Px13 and
-Px21. Every number below is from that run.
+Px21. The numbers below are from that run, except the next subsection.
+
+### Rerun 2026-12-23 (pxset rebuilt again overnight)
+
+The rebuild added Px8 and added repetitions for Px3, Px5 and Px7: now 342 / 346 / 133 repetitions
+from 12 controls, 11 apraxic and 7 paretic patients. The conclusions below hold. Changes:
+- Matched actions, mixed model: apraxic x pantomime on `vaf_k3` -0.11 [-0.26, 0.04], p=.15
+  (unchanged); paretic x pantomime -0.18, p=.11.
+- All actions: interactions still about 0. `emg_r_ctrl` apraxic main effect -0.16 [-0.27, -0.04],
+  p=.008.
+- Within-participant `d_shape`: paretic -0.66, p=.04, from 2 paretic participants; not a finding.
 
 ### Data that survives
 
@@ -323,10 +333,80 @@ An earlier version of this section reported a lead on apraxic object use specifi
 That did not survive the corrected EMG tracks and the added participants. On this data there is
 no context-specific EMG effect.
 
+## Figure 2D for the Crick proposal (`figure2d.py`)
+
+`scripts/synergy/figure2d.py` -> `results/synergy/figure2d/` (2026-12-23 data). Four panels for
+the proposal, plus a supplementary per-participant link figure.
+
+**A. Synergy use by condition (all actions).** PC1 (hand closing) share, pantomime - object, per
+participant with both conditions:
+- Controls +0.12 [0.06, 0.18], n=8; apraxic +0.07 [0.01, 0.13], n=9; paretic +0.11 [-0.04, 0.27], n=4.
+
+**B. Preserved components.**
+- Held-out VAF with 3 synergies, all fitted in the control z-space.
+  - "Control-derived": controls without the participant.
+  - "Own-group": the participant's own group without them.
+- Baselines:
+  - Random 3-D subspaces.
+  - "Shuffled": PCA on controls with each angle's trajectory drawn from an independent
+    repetition, which keeps the angles' own time courses but removes their coordination.
+- **Sensitivity check:** synthetic controls with synergy j's contribution moved onto a direction
+  outside the first 3 synergies. This is what a genuinely lost (replaced) component looks like.
+
+| k=3 | control-derived | own-group | own - control [95% CI] | shuffled | random |
+|---|---|---|---|---|---|
+| Controls (LOO) | 0.58 | = | 0 | 0.42 | 0.24 |
+| Apraxic | 0.51 | 0.46 | -0.05 [-0.10, 0.00] | 0.36 | 0.25 |
+| Paretic | 0.53 | 0.55 | +0.02 [-0.02, 0.05] | 0.37 | 0.24 |
+| synthetic, lost syn. 1 | 0.29 | 0.61 | +0.32 [0.28, 0.37] | | |
+| synthetic, lost syn. 2 | 0.42 | 0.63 | +0.21 [0.19, 0.22] | | |
+| synthetic, lost syn. 3 | 0.46 | 0.63 | +0.17 [0.14, 0.20] | | |
+
+- At k=8 the pattern is the same: apraxic -0.06, paretic +0.02, synthetic +0.14 to +0.32.
+- **Patients' own synergies reconstruct them no better than the control synergies do.** Losing
+  even the weakest of the three synergies would open a gap of about 0.17, against an observed upper
+  CI bound of 0.05.
+- For apraxic patients, own-group synergies are slightly *worse*. Their group is heterogeneous,
+  so a basis pooled from other patients generalises less well than the control one.
+
+**C. Synergy-to-EMG mapping, adjusted for grip strength.**
+- Covariates come from the EMG study's per-repetition table
+  (`08_active_hand_cci_analysis/cci_all_reps.csv`):
+  - `MVC Left 1/2`: dynamometer grip, kg. Completely paretic right hands read 1-3 kg. Left grip is
+    known for 12 patients and 13 controls; it is missing for Px3-Px8 and Px10.
+  - `Apraxia`: ideomotor (IM) vs IM + ideational (IA), known for all patients.
+- **No non-apraxic stroke group exists.** Px9 (no apraxia) is excluded and has no gesture labels
+  or synced EMG.
+- Mixed models of `emg_r_ctrl` (random participant and action intercepts, no context term):
+
+| model | apraxic | paretic | other terms | n participants |
+|---|---|---|---|---|
+| group | -0.14 [-0.28, 0.00] | -0.09 [-0.24, 0.07] | | 27 |
+| group, grip known | -0.13 [-0.27, 0.02] | +0.01 | | 20 |
+| group + grip | -0.11 [-0.25, 0.03] | +0.04 | grip -0.005/kg [-0.013, 0.002] | 20 |
+| patients: IA + paretic + grip | | +0.14 [-0.08, 0.37] | IA -0.07 [-0.26, 0.12]; grip -0.007/kg | 11 |
+
+- Grip explains little (the apraxic estimate goes from -0.13 to -0.11 on the same 20 participants).
+- Within patients, neither ideational apraxia nor paresis predicts the fit.
+- The group effect is borderline (p=.05 without the context term, p=.008 with it): direction
+  consistent, but not robust.
+
+**D. Sprinkling Salt (matched action).** PC1 share, pantomime - object:
+- Controls +0.14 [-0.05, 0.32], n=6; apraxic +0.03 [-0.03, 0.10], n=7; paretic +0.09, n=1.
+
+**Per-participant link (supplementary).**
+- EMG context modulation from the EMG study: left-active repetitions, Transitive - Objects, for
+  active-hand co-contraction (`cci_active`) and extensor mirror frequency (`mirror_ext`).
+- Spearman correlations with the kinematic shift (PC1 share, VAF k=3), pantomime - object:
+  - Co-contraction: rho +0.10 and +0.26, n=21.
+  - Mirror frequency: rho -0.21 and -0.42 (p=.10), n=17.
+- No reliable link.
+
 ## What to fix before the real analysis
 
-1. **Severity.** Every patient is apraxic, so apraxia test scores as a continuous predictor would
-   be more sensitive than group membership. They are not in the de-identified demographics.
+1. **Severity.** Every patient is apraxic. The EMG study's tables have apraxia type (IM vs IM+IA,
+   all patients), gesture accuracy (`04_clinical_correlates`, 11 patients) and grip strength; see
+   Figure 2D, panel C.
 2. **Joint angles.**
    - Measured distal flexion needs the fingertip markers. Those are occluded during object use, and
      model-based fills (SOMA learned filler, MANO fit) give the hand prior back in exactly those

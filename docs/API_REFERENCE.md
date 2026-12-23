@@ -1293,6 +1293,18 @@ Minimal pipeline: one good static + raw movement trials -> labelled, gap-filled 
 
 ## Scripts: scripts/synergy
 
+### `scripts/synergy/figure2d.py`
+
+Preliminary Figure 2D (synergies, pantomime vs object use; left hand): four panels and the per-participant link between kinematic and EMG context effects.
+
+- `random_vaf(Z: np.ndarray, k: int, n: int=100, seed: int=0) -> float` â€” Mean VAF of z-scored data Z on n random orthonormal k-dimensional subspaces.
+- `reconstruction(reps: list[dict], k: int, seed: int=0) -> pd.DataFrame` â€” Per participant: held-out VAF on control-derived, own-group, random and shuffled bases (all in the control z-space); plus synthetic controls with synergy j replaced by a new direction.
+- `clinical() -> pd.DataFrame` â€” Per participant: left grip strength (mean of two trials, kg) and apraxia type.
+- `emg_context() -> pd.DataFrame` â€” EMG study, left-active repetitions: per participant Transitive - Objects active-hand CCI and extensor mirror-movement frequency.
+- `emg_models(res: pd.DataFrame, clin: pd.DataFrame) -> pd.DataFrame` â€” Mixed models of emg_r_ctrl: group alone, + grip, and in patients apraxia type + paresis + grip.
+- `main()` â€” (no docstring)
+- `figure(out, part, rec, pe, salt_d, link)` â€” (no docstring)
+
 ### `scripts/synergy/synergy_feasibility.py`
 
 Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
@@ -1303,11 +1315,13 @@ Kinematic synergies, pantomime vs object use: feasibility pass (left hand).
 - `load_emg(session: Path) -> np.ndarray | None` â€” (T, 2) left extensor/flexor RMS envelopes per Vicon frame (2 kHz averaged over each 10-sample frame), from the EMG study's synced_emg; None if missing or the sync is poor. Tracks follow the participant's emg_track_map (it is stored in only some of their sessions), else 1/5.
 - `load_reps(P: str, min_valid: float, align: str='linear', emg_lag: int=0) -> tuple[list[dict], np.ndarray]` â€” Left-hand repetitions of P as time-normalised (NT, 12) angle arrays, and per-angle valid fractions of every labelled repetition (kept or not), for the availability report. align: linear, peak (the label's Peak_Frame) or speed (peak palm speed) at mid-repetition. Each repetition also carries "E": ...
 - `dtw_warp(x: np.ndarray, ref: np.ndarray, band: int=NT // 10) -> tuple[np.ndarray, float]` â€” Warp x (n, d) onto ref (n, d) by DTW within a Sakoe-Chiba band: the warped x and the mean |path - diagonal| as a fraction of n (0 = same timing as ref).
-- `weighted_pca(reps)` â€” Balanced weighted PCA: mean, sd, components (rows), eigenvalues.
+- `weighted_pca(reps, norm: tuple | None=None)` â€” Balanced weighted PCA: mean, sd, components (rows), eigenvalues. norm=(mu, sd) fixes the standardisation (to compare bases fitted on different groups in one space).
 - `project(A, mu, sd, V, k)` â€” Scores (NT, k) and VAF of one repetition on the first k synergies.
 - `boot_ci(x, n=2000, seed=0)` â€” Bootstrap 95% CI of the mean of x (NaNs dropped).
 - `mixed_model(df: pd.DataFrame, y: str, context: bool=True) -> pd.DataFrame` â€” Fixed effects of y ~ group (x context) with crossed random effects: participant intercept (and context slope), action intercept. Control and object are the reference levels.
 - `emg_coupling(reps: list[dict], q: int=8) -> None` â€” Per repetition with EMG, correlation between its extensor/flexor envelopes and their prediction from synergy scores (PC1-q and |d/dt|) by a ridge map fitted on (a) the participant's other repetitions (emg_r_self) and (b) other controls' (emg_r_ctrl). Writes into the dicts. (Per-rep R^2 has a heav...
 - `context_timing(reps: list[dict], q: int=3) -> pd.DataFrame` â€” Per participant x matched action: DTW warp and shape similarity (mean r over PC1-q, before and after DTW) between repetition pairs within one condition vs across pantomime/object.
+- `read_groups() -> dict[str, str]` â€” Included participants -> Control / Apraxic (stroke) / Paretic (stroke, paretic right hand).
+- `load_all(min_valid: float=0.6, align: str='peak', emg_lag_ms: float=100) -> tuple[list[dict], list[str], list]` â€” Every included participant's left-hand repetitions (load_reps), each centred on the participant's mean posture and its EMG z-scored per participant; angle names; availability rows.
 - `main()` â€” (no docstring)
 - `make_figures(out, heldout, ev, V, k, names, res, part, reps, aset, vaf_target)` â€” (no docstring)
